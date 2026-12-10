@@ -2,8 +2,11 @@ from __future__ import annotations
 
 import html
 import json
+import logging
 from pathlib import Path
 from typing import Any
+
+logger = logging.getLogger("esearcher.html_generator")
 
 
 def _safe_json_for_script(payload: dict[str, Any]) -> str:
@@ -29,8 +32,9 @@ class HTMLGenerator:
         reviewed_links = 0
         error_items = 0
 
-        for folder_obj in folders.values():
+        for folder_key, folder_obj in folders.items():
             if not isinstance(folder_obj, dict):
+                logger.warning("Skipping non-dict folder entry '%s' during HTML render.", folder_key)
                 continue
             for item in folder_obj.get("items", []):
                 if not isinstance(item, dict):
@@ -45,6 +49,15 @@ class HTMLGenerator:
                         reviewed_links += 1
                     else:
                         new_links += 1
+
+        logger.info(
+            "Rendered HTML report summary: %d folder(s), %d link(s) (%d new, %d reviewed), %d error(s).",
+            len(folders),
+            total_links,
+            new_links,
+            reviewed_links,
+            error_items,
+        )
 
         return f"""<!DOCTYPE html>
 <html lang="en">
@@ -306,7 +319,12 @@ class HTMLGenerator:
 
     def generate_html(self, store: dict[str, Any]) -> Path:
         """Write standalone HTML report to self.output_path and return the path."""
-        self.output_path.parent.mkdir(parents=True, exist_ok=True)
-        content = self.render_html(store)
-        self.output_path.write_text(content, encoding="utf-8")
+        try:
+            self.output_path.parent.mkdir(parents=True, exist_ok=True)
+            content = self.render_html(store)
+            self.output_path.write_text(content, encoding="utf-8")
+        except OSError as exc:
+            logger.error("Failed to write HTML report to %s: %s", self.output_path, exc, exc_info=True)
+            raise
+        logger.info("Wrote standalone HTML report to %s (%d byte(s)).", self.output_path, len(content))
         return self.output_path

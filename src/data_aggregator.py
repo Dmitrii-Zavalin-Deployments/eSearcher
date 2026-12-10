@@ -3,10 +3,13 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 import json
+import logging
 from pathlib import Path
 from typing import Any
 
 SCHEMA_VERSION = 2
+
+logger = logging.getLogger("esearcher.data_aggregator")
 
 
 def _utc_now_iso() -> str:
@@ -31,12 +34,15 @@ class SearchBatchResult:
 def _read_reviewed_links(path: Path) -> set[str]:
     """Load reviewed URLs from reviewed_links.txt."""
     if not path.is_file():
+        logger.debug("reviewed_links file not found at %s; treating reviewed set as empty.", path)
         return set()
-    return {
+    links = {
         line.strip()
         for line in path.read_text(encoding="utf-8").splitlines()
         if line.strip() and not line.strip().startswith("#")
     }
+    logger.debug("Loaded %d reviewed link(s) from %s.", len(links), path)
+    return links
 
 
 def _append_unique(items: list[str], value: str | None) -> list[str]:
@@ -120,23 +126,35 @@ class DataAggregator:
         reviewed_set = _read_reviewed_links(self.reviewed_file)
 
         if not self.data_file.is_file():
+            logger.info("Data file %s does not exist yet; initializing empty v2 store.", self.data_file)
             return self._empty_store(now)
 
         raw_text = self.data_file.read_text(encoding="utf-8").strip()
         if not raw_text:
+            logger.warning("Data file %s is empty; initializing empty v2 store.", self.data_file)
             return self._empty_store(now)
 
-        payload = json.loads(raw_text)
+        try:
+            payload = json.loads(raw_text)
+        except json.JSONDecodeError as exc:
+            logger.error("Failed to parse JSON in %s: %s", self.data_file, exc, exc_info=True)
+            raise
 
         if isinstance(payload, dict) and payload.get("schema_version") == SCHEMA_VERSION:
             folders = payload.get("folders")
             if not isinstance(folders, dict):
+                logger.warning("Data file %s had non-dict 'folders'; resetting to {}.", self.data_file)
                 folders = {}
             migrated_folders: dict[str, Any] = {}
             for folder_key, folder_obj in folders.items():
                 migrated_folders[str(folder_key)] = self._ensure_folder_v2(
                     str(folder_key), folder_obj, reviewed_set, now
                 )
+            logger.info(
+                "Loaded v2 store from %s with %d folder(s).",
+                self.data_file,
+                len(migrated_folders),
+            )
             return {
                 "schema_version": SCHEMA_VERSION,
                 "updated_at": payload.get("updated_at", now),
@@ -144,6 +162,7 @@ class DataAggregator:
             }
 
         if isinstance(payload, dict):
+            logger.info("Migrating legacy v1 store in %s to schema v%d.", self.data_file, SCHEMA_VERSION)
             migrated_folders = {}
             for folder_key, entries in payload.items():
                 migrated_folders[str(folder_key)] = self._ensure_folder_v2(
@@ -155,6 +174,11 @@ class DataAggregator:
                 "folders": migrated_folders,
             }
 
+        logger.warning(
+            "Unexpected top-level JSON type (%s) in %s; returning empty v2 store.",
+            type(payload).__name__,
+            self.data_file,
+        )
         return self._empty_store(now)
 
     def _ensure_folder_v2(
@@ -185,6 +209,7 @@ class DataAggregator:
 
         records: list[dict[str, Any]] = []
         index_by_key: dict[str, int] = {}
+        deduped_count = 0
 
         for item in raw_items:
             if isinstance(item, str):
@@ -209,10 +234,12 @@ class DataAggregator:
                 if rec["kind"] == "link" and rec["url"] in reviewed_set:
                     rec["status"] = "reviewed"
             else:
+                logger.warning("Skipping non-dict/non-str record in folder '%s': %r", folder_key, item)
                 continue
 
             key = self._record_key(rec)
             if key in index_by_key:
+                deduped_count += 1
                 existing = records[index_by_key[key]]
                 existing["hits"] = int(existing.get("hits", 1)) + int(rec.get("hits", 1))
                 existing["last_seen"] = max(
@@ -228,6 +255,14 @@ class DataAggregator:
             else:
                 index_by_key[key] = len(records)
                 records.append(rec)
+
+        if deduped_count > 0:
+            logger.debug(
+                "Folder '%s': merged %d duplicate record(s) into %d unique record(s).",
+                folder_key,
+                deduped_count,
+                len(records),
+            )
 
         return {
             "search_name": search_name,
@@ -253,11 +288,29 @@ class DataAggregator:
         payload["updated_at"] = _utc_now_iso()
 
         tmp_path = self.data_file.with_suffix(f"{self.data_file.suffix}.tmp")
-        tmp_path.write_text(
-            json.dumps(payload, indent=2, ensure_ascii=False) + "\n",
-            encoding="utf-8",
+        try:
+            tmp_path.write_text(
+                json.dumps(payload, indent=2, ensure_ascii=False) + "\n",
+                encoding="utf-8",
+            )
+            tmp_path.replace(self.data_file)
+        except OSError as exc:
+            logger.error("Failed to save data store to %s: %s", self.data_file, exc, exc_info=True)
+            raise
+
+        total_folders = len(payload.get("folders") or {})
+        total_items = sum(
+            len(f.get("items") or [])
+            for f in (payload.get("folders") or {}).values()
+            if isinstance(f, dict)
         )
-        tmp_path.replace(self.data_file)
+        logger.info(
+            "Saved v2 store to %s (%d folder(s), %d total record(s), updated_at=%s).",
+            self.data_file,
+            total_folders,
+            total_items,
+            payload["updated_at"],
+        )
 
     def sync_reviewed_links(self, payload: dict[str, Any]) -> int:
         """Mark any matching URLs in reviewed_links.txt as 'reviewed'. Returns updated count."""
@@ -275,6 +328,9 @@ class DataAggregator:
                 ):
                     item["status"] = "reviewed"
                     updated += 1
+
+        if updated > 0:
+            logger.info("Marked %d previously discovered link(s) as 'reviewed'.", updated)
         return updated
 
     def aggregate_batch(
@@ -310,6 +366,13 @@ class DataAggregator:
 
         if batch.error:
             folder_entry["last_error"] = batch.error
+            logger.warning(
+                "Recording search error for folder '%s' (source=%s, query='%s'): %s",
+                batch.folder,
+                source_label,
+                batch.query,
+                batch.error,
+            )
             err_rec = {
                 "kind": "status",
                 "url": None,
@@ -338,6 +401,9 @@ class DataAggregator:
 
         folder_entry["last_error"] = None
 
+        added_count = 0
+        matched_existing_count = 0
+
         for raw_url in batch.urls:
             url = raw_url.strip()
             if not url:
@@ -357,6 +423,7 @@ class DataAggregator:
             }
             key = self._record_key(rec)
             if key in index_by_key:
+                matched_existing_count += 1
                 existing = items[index_by_key[key]]
                 existing["hits"] = int(existing.get("hits", 1)) + 1
                 existing["last_seen"] = now
@@ -366,7 +433,16 @@ class DataAggregator:
                 if url in reviewed_set:
                     existing["status"] = "reviewed"
             else:
+                added_count += 1
                 index_by_key[key] = len(items)
                 items.append(rec)
 
+        logger.info(
+            "Aggregated batch for folder '%s' (source=%s, query='%s'): %d new link(s), %d existing match(es).",
+            batch.folder,
+            source_label,
+            batch.query,
+            added_count,
+            matched_existing_count,
+        )
         return payload

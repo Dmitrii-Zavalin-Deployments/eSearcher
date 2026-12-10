@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 import json
+import logging
 from pathlib import Path
 import re
 from typing import Any, Callable
@@ -9,6 +10,8 @@ from urllib.parse import urlparse
 
 DEFAULT_MAX_WORDS = 28
 DEFAULT_MAX_EXPANSIONS = 5
+
+logger = logging.getLogger("esearcher.expander")
 
 ExpandInferCallable = Callable[[str], str]
 
@@ -52,23 +55,36 @@ def _atomic_write_json(path: Path, payload: Any) -> None:
     """Write JSON atomically via a temporary sibling file."""
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(f"{path.suffix}.tmp")
-    tmp.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    tmp.replace(path)
+    try:
+        tmp.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        tmp.replace(path)
+    except OSError as exc:
+        logger.error("Failed atomic JSON write to %s: %s", path, exc, exc_info=True)
+        raise
+    logger.debug("Atomically wrote JSON file %s.", path)
 
 
 def _read_json_list(path: Path) -> list[Any]:
     """Read a JSON list from disk, returning [] if missing or empty."""
     if not path.is_file():
+        logger.debug("Queue file %s does not exist; returning [].", path)
         return []
     raw = path.read_text(encoding="utf-8").strip()
     if not raw:
+        logger.debug("Queue file %s is empty; returning [].", path)
         return []
-    parsed = json.loads(raw)
+    try:
+        parsed = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        logger.error("Failed to parse JSON list in %s: %s", path, exc, exc_info=True)
+        raise
     if isinstance(parsed, list):
         return parsed
     if isinstance(parsed, dict) and isinstance(parsed.get("items"), list):
         return list(parsed["items"])
-    raise ValueError(f"Expected JSON list in {path}")
+    err_msg = f"Expected JSON list in {path}"
+    logger.error(err_msg)
+    raise ValueError(err_msg)
 
 
 def _normalize_exclusion(entry: str) -> str | None:
@@ -88,6 +104,7 @@ def _normalize_exclusion(entry: str) -> str | None:
     if host.startswith("www."):
         host = host[4:]
     if not host or not re.fullmatch(r"[a-z0-9.-]+\.[a-z]{2,}", host):
+        logger.debug("Ignoring invalid domain exclusion entry: '%s'.", entry)
         return None
     return f"-site:{host}"
 
@@ -115,8 +132,8 @@ def _parse_terms_from_output(raw_text: str) -> list[str]:
             return [str(t).strip() for t in parsed["terms"] if str(t).strip()]
         if isinstance(parsed, list):
             return [str(t).strip() for t in parsed if str(t).strip()]
-    except json.JSONDecodeError:
-        pass
+    except json.JSONDecodeError as exc:
+        logger.debug("Model output was not valid JSON (%s); falling back to line parser.", exc)
 
     terms: list[str] = []
     for line in text.splitlines():
@@ -157,9 +174,17 @@ class Expander:
         """Load data/<profile>/profile.json if present."""
         profile_path = self.data_root / profile_key / "profile.json"
         if not profile_path.is_file():
+            logger.debug("No profile.json found for profile '%s' at %s.", profile_key, profile_path)
             return {}
-        data = json.loads(profile_path.read_text(encoding="utf-8"))
-        return data if isinstance(data, dict) else {}
+        try:
+            data = json.loads(profile_path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            logger.error("Failed to parse profile.json at %s: %s", profile_path, exc, exc_info=True)
+            raise
+        if isinstance(data, dict):
+            logger.info("Loaded profile overrides for '%s' from %s.", profile_key, profile_path)
+            return data
+        return {}
 
     def _build_prompt(self, topic: str, filetype: str | None, max_terms: int) -> str:
         """Build a concise vocabulary/phrase expansion prompt for Qwen2-0.5B."""
@@ -197,18 +222,38 @@ class Expander:
         """Return deduplicated vocabulary/phrase expansion candidates for a topic."""
         limit = self.max_expansions
         if limit <= 0:
+            logger.info("max_expansions <= 0; skipping expansion term generation for '%s'.", topic)
             return []
 
         raw_terms: list[str] = []
+        used_model = False
         if self.infer_fn is not None:
             try:
                 raw_out = self.infer_fn(self._build_prompt(topic, filetype, limit))
                 raw_terms = _parse_terms_from_output(raw_out)
-            except Exception:
+                used_model = True
+                logger.info(
+                    "Model inference returned %d raw expansion candidate(s) for '%s'.",
+                    len(raw_terms),
+                    topic,
+                )
+            except Exception as exc:
+                logger.warning(
+                    "Model inference failed for topic '%s' (%s); falling back to deterministic terms.",
+                    topic,
+                    exc,
+                    exc_info=True,
+                )
                 raw_terms = []
 
         if not raw_terms:
             raw_terms = self._fallback_terms(topic, limit)
+            logger.info(
+                "Using deterministic fallback expansion for '%s' (model_used=%s): %d candidate(s).",
+                topic,
+                used_model,
+                len(raw_terms),
+            )
 
         topic_norm = topic.strip().lower()
         seen: set[str] = {topic_norm}
@@ -219,12 +264,14 @@ class Expander:
                 continue
             low = t.lower()
             if low in seen:
+                logger.debug("Skipping duplicate/base-matching expansion term: '%s'.", t)
                 continue
             seen.add(low)
             cleaned_terms.append(t)
             if len(cleaned_terms) >= limit:
                 break
 
+        logger.info("Finalized %d unique expansion term(s) for '%s': %s", len(cleaned_terms), topic, cleaned_terms)
         return cleaned_terms
 
     def _assemble_query_string(
@@ -252,7 +299,9 @@ class Expander:
         joined = " ".join(p for p in parts if p).strip()
         clamped, was_clamped = _clamp_query_words(joined, max_words)
         if was_clamped:
-            warnings.append(f"[{label}] Clamped query to {max_words} words: '{clamped}'")
+            msg = f"[{label}] Clamped query to {max_words} words: '{clamped}'"
+            warnings.append(msg)
+            logger.warning(msg)
         return clamped
 
     def run_once(self) -> tuple[bool, str, list[str]]:
@@ -265,6 +314,7 @@ class Expander:
         warnings: list[str] = []
         exp_queue = _read_json_list(self.expander_queue_path)
         if not exp_queue:
+            logger.info("Expander queue %s is empty; nothing to expand.", self.expander_queue_path)
             return ExpanderResult(
                 changed=False,
                 detail="expander_queue.json is empty.",
@@ -274,12 +324,20 @@ class Expander:
 
         raw_item = exp_queue.pop(0)
         _atomic_write_json(self.expander_queue_path, exp_queue)
+        logger.info(
+            "Popped 1 topic from %s (%d remaining).",
+            self.expander_queue_path,
+            len(exp_queue),
+        )
 
         if not isinstance(raw_item, dict):
+            warn_msg = "Malformed item in expander_queue.json skipped."
+            warnings.append(warn_msg)
+            logger.warning("Dropped malformed non-dict queue entry: %r", raw_item)
             return ExpanderResult(
                 changed=True,
                 detail="Dropped malformed non-object entry from expander_queue.json.",
-                warnings=["Malformed item in expander_queue.json skipped."],
+                warnings=warnings,
                 enqueued_count=0,
             )
 
@@ -294,6 +352,7 @@ class Expander:
         ).strip()
 
         if profile.get("enabled") is False:
+            logger.info("Profile '%s' is disabled; skipping topic '%s'.", profile_key, topic)
             return ExpanderResult(
                 changed=True,
                 detail=f"Dequeued topic for disabled profile '{profile_key}'; skipped enqueuing.",
@@ -302,7 +361,9 @@ class Expander:
             )
 
         if not topic:
-            warnings.append(f"Topic item for profile '{profile_key}' had empty topic; skipped.")
+            warn_msg = f"Topic item for profile '{profile_key}' had empty topic; skipped."
+            warnings.append(warn_msg)
+            logger.warning(warn_msg)
             return ExpanderResult(
                 changed=True,
                 detail=f"Dequeued empty topic for profile '{profile_key}'.",
@@ -346,6 +407,7 @@ class Expander:
                     filetype=filetype,
                 )
             )
+            logger.debug("Prepared base task for profile '%s': '%s'.", profile_key, base_query)
 
         expansion_terms = self.expand_terms(topic, filetype=filetype)
         seen_queries: set[str] = {base_query}
@@ -359,18 +421,23 @@ class Expander:
                 warnings=warnings,
                 label=f"profile {profile_key} exp:{term}",
             )
-            if exp_query and exp_query not in seen_queries:
-                seen_queries.add(exp_query)
-                new_tasks.append(
-                    SearchTask(
-                        profile=profile_key,
-                        search_name=search_name,
-                        query=exp_query,
-                        source="expansion",
-                        expansion_term=term,
-                        filetype=filetype,
-                    )
+            if not exp_query:
+                continue
+            if exp_query in seen_queries:
+                logger.debug("Skipping duplicate assembled expansion query: '%s'.", exp_query)
+                continue
+            seen_queries.add(exp_query)
+            new_tasks.append(
+                SearchTask(
+                    profile=profile_key,
+                    search_name=search_name,
+                    query=exp_query,
+                    source="expansion",
+                    expansion_term=term,
+                    filetype=filetype,
                 )
+            )
+            logger.debug("Prepared expansion task for profile '%s': '%s'.", profile_key, exp_query)
 
         search_queue = _read_json_list(self.searcher_queue_path)
         for t in new_tasks:
@@ -386,12 +453,15 @@ class Expander:
             )
         _atomic_write_json(self.searcher_queue_path, search_queue)
 
+        exp_count = len(new_tasks) - 1 if base_query else len(new_tasks)
+        detail = (
+            f"Expanded topic '{topic}' for profile '{profile_key}' -> "
+            f"enqueued {len(new_tasks)} task(s) (1 base, {exp_count} expansion)."
+        )
+        logger.info("%s (searcher_queue total=%d).", detail, len(search_queue))
         return ExpanderResult(
             changed=True,
-            detail=(
-                f"Expanded topic '{topic}' for profile '{profile_key}' -> "
-                f"enqueued {len(new_tasks)} task(s) (1 base, {len(new_tasks) - 1 if base_query else len(new_tasks)} expansion)."
-            ),
+            detail=detail,
             warnings=warnings,
             enqueued_count=len(new_tasks),
         )
