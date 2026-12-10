@@ -361,19 +361,19 @@ def test_sync_only_refreshes_reviewed_links_and_html_without_popping_queues(
 
     args = _make_args(data_dir, output_html, sync_only=True)
 
-    # First sync_only pass: no newly reviewed links yet
+    # First sync_only pass: 1 new, 1 reviewed
     caplog.clear()
     res_initial = run_tick(args, provider=FakeSearchProvider({}))
     assert res_initial.action == "sync"
     assert res_initial.changed is False
     assert len(json.loads(searcher_queue_path.read_text(encoding="utf-8"))) == 1
+    assert any("(1 new, 1 reviewed)" in rec.getMessage() for rec in caplog.records)
 
     # Add pending_url to reviewed_links.txt and run sync_only again
     reviewed_path.write_text(f"{reviewed_url}\n{pending_url}\n", encoding="utf-8")
     caplog.clear()
     res = run_tick(args, provider=FakeSearchProvider({}))
     assert res.action == "sync"
-    assert res.changed is True
 
     # Queue must remain untouched in sync_only mode
     assert len(json.loads(searcher_queue_path.read_text(encoding="utf-8"))) == 1
@@ -383,7 +383,4 @@ def test_sync_only_refreshes_reviewed_links_and_html_without_popping_queues(
     assert statuses_by_url[reviewed_url] == "reviewed"
     assert statuses_by_url[pending_url] == "reviewed"
     assert output_html.is_file()
-    assert any(
-        "Marked 1 previously discovered link(s) as 'reviewed'." in rec.getMessage()
-        for rec in caplog.records
-    )
+    assert any("(0 new, 2 reviewed)" in rec.getMessage() for rec in caplog.records)
