@@ -1,0 +1,82 @@
+name: eSearcher 2.0 Pipeline
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - development
+
+concurrency:
+  group: esearcher-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  run-esearcher:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python3 -m pip install --upgrade pip
+          if [ -s requirements.txt ]; then
+            pip install -r requirements.txt
+          fi
+          if [ "${{ github.event_name }}" != "schedule" ]; then
+            pip install pytest
+          fi
+
+      - name: Run integration test on push or manual dispatch
+        if: github.event_name != 'schedule'
+        run: |
+          pytest -q tests/test_assembly.py
+
+      - name: Execute single discovery tick
+        if: github.ref == 'refs/heads/main'
+        env:
+          ESEARCHER_PROVIDER: ${{ vars.ESEARCHER_PROVIDER || '' }}
+          SEARXNG_URL: ${{ secrets.SEARXNG_URL || vars.SEARXNG_URL || '' }}
+          BRAVE_SEARCH_API_KEY: ${{ secrets.BRAVE_SEARCH_API_KEY || '' }}
+        run: |
+          python3 main.py --data-dir data --output-html information.html
+
+      - name: Commit and push only if state changed
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git add -A data/ information.html
+          if git diff --cached --quiet; then
+            echo "No state changes detected (no-op run); skipping commit."
+            exit 0
+          fi
+
+          git config user.name "esearcher-bot[bot]"
+          git config user.email "41898282+esearcher-bot[bot]@users.noreply.github.com"
+
+          git commit -m "chore(esearcher): single-step discovery update"
+
+          for attempt in 1 2 3; do
+            if git push origin main; then
+              echo "Pushed state update to main."
+              exit 0
+            fi
+            echo "Push attempt $attempt failed; rebasing onto origin/main..."
+            git pull --rebase origin main
+          done
+
+          echo "Failed to push after retries." >&2
+          exit 1
