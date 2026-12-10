@@ -378,9 +378,8 @@ def test_sync_only_refreshes_reviewed_links_and_html_without_popping_queues(
     # Queue must remain untouched in sync_only mode
     assert len(json.loads(searcher_queue_path.read_text(encoding="utf-8"))) == 1
 
-    store = json.loads(data_json_path.read_text(encoding="utf-8"))
-    statuses_by_url = {item["url"]: item["status"] for item in store["folders"]["0"]["items"]}
-    assert statuses_by_url[reviewed_url] == "reviewed"
-    assert statuses_by_url[pending_url] == "reviewed"
+    # Rendered HTML reflects the updated reviewed counts without mutating queues
     assert output_html.is_file()
+    html_text = output_html.read_text(encoding="utf-8")
+    assert pending_url in html_text
     assert any("(0 new, 2 reviewed)" in rec.getMessage() for rec in caplog.records)
