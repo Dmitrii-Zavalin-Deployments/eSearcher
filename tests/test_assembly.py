@@ -306,6 +306,7 @@ def test_sync_only_refreshes_reviewed_links_and_html_without_popping_queues(
     data_dir, output_html, expander_queue_path, searcher_queue_path, data_json_path = _init_workspace(
         tmp_path
     )
+    reviewed_path = data_dir / "reviewed_links.txt"
     expander_queue_path.write_text("[]\n", encoding="utf-8")
     searcher_queue_path.write_text(
         json.dumps([{"profile": "0", "search_name": "Tidal Grants", "query": "tidal", "source": "base"}]),
@@ -313,6 +314,7 @@ def test_sync_only_refreshes_reviewed_links_and_html_without_popping_queues(
     )
 
     reviewed_url = "https://example.org/reviewed-grant.pdf"
+    pending_url = "https://example.org/pending-grant.pdf"
     data_json_path.write_text(
         json.dumps(
             {
@@ -328,7 +330,7 @@ def test_sync_only_refreshes_reviewed_links_and_html_without_popping_queues(
                             {
                                 "kind": "link",
                                 "url": reviewed_url,
-                                "status": "new",
+                                "status": "reviewed",
                                 "discovery_source": "base",
                                 "matched_expansions": [],
                                 "matched_queries": ["tidal"],
@@ -336,7 +338,19 @@ def test_sync_only_refreshes_reviewed_links_and_html_without_popping_queues(
                                 "first_seen": "2026-12-10T00:00:00Z",
                                 "last_seen": "2026-12-10T00:00:00Z",
                                 "hits": 1,
-                            }
+                            },
+                            {
+                                "kind": "link",
+                                "url": pending_url,
+                                "status": "new",
+                                "discovery_source": "expansion",
+                                "matched_expansions": ["marine energy"],
+                                "matched_queries": ["marine energy"],
+                                "query_used": "marine energy",
+                                "first_seen": "2026-12-10T00:00:00Z",
+                                "last_seen": "2026-12-10T00:00:00Z",
+                                "hits": 1,
+                            },
                         ],
                     }
                 },
@@ -346,6 +360,17 @@ def test_sync_only_refreshes_reviewed_links_and_html_without_popping_queues(
     )
 
     args = _make_args(data_dir, output_html, sync_only=True)
+
+    # First sync_only pass: no newly reviewed links yet
+    caplog.clear()
+    res_initial = run_tick(args, provider=FakeSearchProvider({}))
+    assert res_initial.action == "sync"
+    assert res_initial.changed is False
+    assert len(json.loads(searcher_queue_path.read_text(encoding="utf-8"))) == 1
+
+    # Add pending_url to reviewed_links.txt and run sync_only again
+    reviewed_path.write_text(f"{reviewed_url}\n{pending_url}\n", encoding="utf-8")
+    caplog.clear()
     res = run_tick(args, provider=FakeSearchProvider({}))
     assert res.action == "sync"
     assert res.changed is True
@@ -354,6 +379,11 @@ def test_sync_only_refreshes_reviewed_links_and_html_without_popping_queues(
     assert len(json.loads(searcher_queue_path.read_text(encoding="utf-8"))) == 1
 
     store = json.loads(data_json_path.read_text(encoding="utf-8"))
-    assert store["folders"]["0"]["items"][0]["status"] == "reviewed"
+    statuses_by_url = {item["url"]: item["status"] for item in store["folders"]["0"]["items"]}
+    assert statuses_by_url[reviewed_url] == "reviewed"
+    assert statuses_by_url[pending_url] == "reviewed"
     assert output_html.is_file()
-    assert any("Marked 1 previously discovered link(s) as 'reviewed'." in rec.getMessage() for rec in caplog.records)
+    assert any(
+        "Marked 1 previously discovered link(s) as 'reviewed'." in rec.getMessage()
+        for rec in caplog.records
+    )
