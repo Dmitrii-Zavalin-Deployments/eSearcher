@@ -1,11 +1,10 @@
 name: eSearcher
 
 on:
-  # push:
-  #   branches:
-  #     - main
-  #     - development
-  schedule:
+   push:
+     branches:
+       - main
+  # schedule:
   #  - cron: '*/15 * * * *' # Uncomment cron part to run it every 15 minutes
 
 env:
