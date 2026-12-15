@@ -62,18 +62,23 @@ jobs:
             exit 0
           fi
 
+          BRANCH_NAME="${{ github.ref_name }}"
+          if [ -z "$BRANCH_NAME" ]; then
+            BRANCH_NAME="$(git rev-parse --abbrev-ref HEAD)"
+          fi
+
           git config user.name "esearcher-bot[bot]"
           git config user.email "41898282+esearcher-bot[bot]@users.noreply.github.com"
 
           git commit -m "chore(esearcher): single-step discovery update"
 
           for attempt in 1 2 3; do
-            if git push origin main; then
-              echo "Pushed state update to main."
+            if git push origin "${BRANCH_NAME}"; then
+              echo "Pushed state update to ${BRANCH_NAME}."
               exit 0
             fi
-            echo "Push attempt $attempt failed; rebasing onto origin/main..."
-            git pull --rebase origin main
+            echo "Push attempt $attempt failed; rebasing onto origin/${BRANCH_NAME}..."
+            git pull --rebase origin "${BRANCH_NAME}"
           done
 
           echo "Failed to push after retries." >&2
