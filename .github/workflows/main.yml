@@ -55,7 +55,6 @@ jobs:
           python3 main.py --data-dir data --output-html information.html
 
       - name: Commit and push only if state changed
-        if: github.ref == 'refs/heads/main'
         run: |
           git add -A data/ information.html
           if git diff --cached --quiet; then
