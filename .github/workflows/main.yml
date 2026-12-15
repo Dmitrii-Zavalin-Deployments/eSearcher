@@ -44,10 +44,9 @@ jobs:
       - name: Run integration test on push or manual dispatch
         if: github.event_name != 'schedule'
         run: |
-          pytest -q tests/test_assembly.py
+          pytest -v tests/test_assembly.py
 
       - name: Execute single discovery tick
-        if: github.ref == 'refs/heads/main'
         env:
           ESEARCHER_PROVIDER: ${{ vars.ESEARCHER_PROVIDER || '' }}
           SEARXNG_URL: ${{ secrets.SEARXNG_URL || vars.SEARXNG_URL || '' }}
