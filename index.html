@@ -85,15 +85,24 @@
                         <textarea id="chat-input" rows="3" placeholder="Initializing query engine..." disabled onkeydown="handleChatKeydown(event)"></textarea>
                         
                         <div style="display: flex; flex-direction: column; gap: 8px; width: 180px;">
-                            <button id="send-btn" class="btn" style="flex: 1;" onclick="sendChatMessage()" disabled>Generate Queries ▶️</button>
+                            <button id="send-btn" class="btn" style="flex: 1;" onclick="sendChatMessage()" disabled>Generate Queries ▶</button>
                             <button class="btn btn-secondary" style="flex: 1; white-space: nowrap;" onclick="downloadChatAsTxt()">Export Report 📥</button>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- RIGHT COLUMN: Algorithm Module & Terminal Monitor -->
+            <!-- RIGHT COLUMN: Distinct Keyword Bank, Algorithm Module & Terminal Monitor -->
             <div class="right-column">
+                <!-- Distinct Keyword Bank Panel -->
+                <div class="card">
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px;">
+                        <h2 style="margin: 0;">🏦 Distinct Keywords (Line 1)</h2>
+                        <button type="button" class="btn btn-secondary" style="padding: 6px 12px; font-size: 12px;" onclick="printDistinctKeywords()">Print Keywords 🖨️</button>
+                    </div>
+                    <div id="distinct-keywords-list" class="distinct-keywords-box">(none)</div>
+                </div>
+
                 <!-- Algorithm Cartridge Panel -->
                 <div class="card">
                     <h2 style="margin-bottom: 12px;">🧩 Active Logic Module: algorithms/</h2>

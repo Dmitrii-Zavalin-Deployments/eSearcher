@@ -343,8 +343,46 @@ textarea#chat-input:disabled {
 }
 
 .esearcher-query-output {
-    white-space: pre-line;
-    margin: 6px 0 10px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 8px 0 4px 0;
+}
+
+.esearcher-line-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+}
+
+.esearcher-line-tag {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: #e6edf5;
+    color: var(--primary-blue);
+    white-space: nowrap;
+}
+
+.esearcher-line-text {
+    flex: 1;
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    font-size: 12.5px;
+    color: var(--text-main);
+    word-break: break-word;
+    transition: opacity 0.25s ease, color 0.25s ease;
+}
+
+.esearcher-line-used {
+    opacity: 0.42;
+    color: var(--text-muted);
 }
 
 .esearcher-query-actions {
@@ -354,7 +392,7 @@ textarea#chat-input:disabled {
 }
 
 .esearcher-action-btn {
-    padding: 6px 12px;
+    padding: 5px 11px;
     border-radius: 6px;
     font-size: 12px;
     font-weight: 600;
@@ -363,6 +401,7 @@ textarea#chat-input:disabled {
     border: 1px solid var(--border-color);
     background: #f3f4f6;
     color: #1f2937;
+    white-space: nowrap;
 }
 
 .esearcher-action-btn:hover {
@@ -377,6 +416,22 @@ textarea#chat-input:disabled {
 
 .esearcher-action-btn.copy-query-btn:hover {
     background: var(--primary-hover);
+}
+
+/* Distinct Keywords Bank Box */
+.distinct-keywords-box {
+    background: #f8fafc;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    font-size: 12.5px;
+    color: var(--text-main);
+    min-height: 44px;
+    max-height: 130px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
 }
 
 /* Code Blocks & Formatting inside Rob's replies */

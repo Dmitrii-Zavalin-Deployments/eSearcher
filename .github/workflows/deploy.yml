@@ -3,7 +3,7 @@ name: Deploy eSearcher to GitHub Pages
 on:
   # Automatically run on every push to the main branch
   push:
-    branches: [ main ]
+    branches: [ development_2 ]
   # Allow manual execution directly from the GitHub Actions UI tab
   workflow_dispatch:
 

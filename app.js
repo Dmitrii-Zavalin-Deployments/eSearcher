@@ -1,7 +1,7 @@
 import { logTerm } from "./logger.js";
 import { purgeStorageOnly, wipeWebGPUCache } from "./cache.js";
 import { bootManagerEngine } from "./engine.js";
-import { sendChatMessage, handleChatKeydown, downloadChatAsTxt } from "./chat.js";
+import { sendChatMessage, handleChatKeydown, downloadChatAsTxt, printDistinctKeywords } from "./chat.js";
 import { cartridgeMeta } from "./algorithms/query_orchestrator.js";
 
 console.log("[Module Loaded] eSearcher app.js | Initializing Automatic Boot Sequence");
@@ -10,6 +10,7 @@ window.sendChatMessage = sendChatMessage;
 window.handleChatKeydown = handleChatKeydown;
 window.wipeWebGPUCache = wipeWebGPUCache;
 window.downloadChatAsTxt = downloadChatAsTxt;
+window.printDistinctKeywords = printDistinctKeywords;
 
 function updateModuleBadge() {
     const moduleBadge = document.getElementById("module-status");
