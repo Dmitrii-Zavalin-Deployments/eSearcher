@@ -1,9 +1,9 @@
 import { logTerm } from "./logger.js";
 import { getEngine, bootManagerEngine } from "./engine.js";
 import { recordInput } from "./input_recorder.js";
-import { runCartridge, cartridgeMeta } from "./algorithms/cartridge_orchestrator.js";
+import { runCartridge, cartridgeMeta } from "./algorithms/query_orchestrator.js";
 
-console.log("[Module Loaded] ePublisher chat.js | Functions: sendChatMessage, handleChatKeydown, downloadChatAsTxt");
+console.log("[Module Loaded] eSearcher chat.js | Functions: sendChatMessage, handleChatKeydown, downloadChatAsTxt");
 
 let isExecuting = false;
 
@@ -45,28 +45,28 @@ async function copyPostToClipboard(text, buttonEl) {
     }
 
     if (buttonEl) {
-        const originalLabel = buttonEl.dataset.defaultLabel || "Copy Post";
+        const originalLabel = buttonEl.dataset.defaultLabel || "Copy";
         buttonEl.textContent = copied ? "Copied!" : "Copy failed";
         setTimeout(() => {
             buttonEl.textContent = originalLabel;
         }, 1600);
     }
-    logTerm(copied ? "📋 Copied composed post to clipboard." : "⚠️ Clipboard copy fallback failed.");
+    logTerm(copied ? "📋 Copied to clipboard." : "⚠️ Clipboard copy fallback failed.");
 }
 
-async function executePublisherRun({ sourceQuery, targetReplyDiv }) {
+async function executeSearcherRun({ sourceQuery, targetReplyDiv }) {
     const inputField = document.getElementById("chat-input");
     const sendBtn = document.getElementById("send-btn");
     const history = document.getElementById("chat-history");
 
     let engine = getEngine();
     if (!engine) {
-        logTerm("⚠️ Composer engine not ready. Booting deterministic engine...");
+        logTerm("⚠️ Query engine not ready. Booting deterministic engine...");
         await bootManagerEngine();
         engine = getEngine();
         if (!engine) {
             targetReplyDiv.style.color = "#a61c1c";
-            targetReplyDiv.innerHTML = `<b>ePublisher:</b> Deterministic composer engine is unavailable.`;
+            targetReplyDiv.innerHTML = `<b>eSearcher:</b> Deterministic query engine is unavailable.`;
             if (history) history.scrollTop = history.scrollHeight;
             return;
         }
@@ -79,7 +79,7 @@ async function executePublisherRun({ sourceQuery, targetReplyDiv }) {
     const statusDiv = document.createElement("div");
     statusDiv.className = "chat-msg chat-system";
     statusDiv.style.cssText = "color: #64748b; font-style: italic; margin: 4px 0;";
-    statusDiv.innerHTML = `⚙️ Composing post via <code>algorithms/cartridge_orchestrator.js</code>...`;
+    statusDiv.innerHTML = `⚙️ Generating search queries via <code>algorithms/query_orchestrator.js</code>...`;
     if (history) {
         history.appendChild(statusDiv);
         history.scrollTop = history.scrollHeight;
@@ -100,7 +100,7 @@ async function executePublisherRun({ sourceQuery, targetReplyDiv }) {
         }
 
         const finalOutput = String(resultText ?? "").trim();
-        renderPublisherResponse(targetReplyDiv, finalOutput);
+        renderSearcherResponse(targetReplyDiv, finalOutput);
 
         if (history) {
             if (!targetReplyDiv.parentNode) {
@@ -109,14 +109,14 @@ async function executePublisherRun({ sourceQuery, targetReplyDiv }) {
             history.scrollTop = history.scrollHeight;
         }
 
-        logTerm(`✅ ePublisher output ready (${finalOutput.length} chars).`);
+        logTerm(`✅ eSearcher output ready (${finalOutput.length} chars).`);
     } catch (err) {
         if (statusDiv.parentNode) {
             statusDiv.parentNode.removeChild(statusDiv);
         }
         logTerm(`🔴 Execution Error: ${err.message}`);
         targetReplyDiv.style.color = "#a61c1c";
-        targetReplyDiv.innerHTML = `<b>ePublisher:</b> ${escapeHtml(err.message)}`;
+        targetReplyDiv.innerHTML = `<b>eSearcher:</b> ${escapeHtml(err.message)}`;
         if (history) {
             if (!targetReplyDiv.parentNode) {
                 history.appendChild(targetReplyDiv);
@@ -133,28 +133,31 @@ async function executePublisherRun({ sourceQuery, targetReplyDiv }) {
     }
 }
 
-function renderPublisherResponse(replyDiv, finalOutput) {
+function renderSearcherResponse(replyDiv, finalOutput) {
     replyDiv.style.color = "";
     replyDiv.innerHTML = "";
 
     const headerEl = document.createElement("div");
-    headerEl.innerHTML = `<b>ePublisher:</b>`;
+    headerEl.innerHTML = `<b>eSearcher:</b>`;
 
     const postBodyEl = document.createElement("div");
-    postBodyEl.className = "epublisher-post-output";
+    postBodyEl.className = "esearcher-query-output";
     postBodyEl.style.cssText = "white-space: pre-line; margin: 6px 0 10px 0;";
     postBodyEl.textContent = finalOutput;
 
     const actionsEl = document.createElement("div");
-    actionsEl.className = "epublisher-post-actions";
+    actionsEl.className = "esearcher-query-actions";
     actionsEl.style.cssText = "display: flex; gap: 8px; margin-top: 6px;";
 
     const copyBtn = document.createElement("button");
     copyBtn.type = "button";
-    copyBtn.className = "epublisher-action-btn copy-post-btn";
-    copyBtn.dataset.defaultLabel = "Copy Post";
-    copyBtn.textContent = "Copy Post";
-    copyBtn.addEventListener("click", () => copyPostToClipboard(finalOutput, copyBtn));
+    copyBtn.className = "esearcher-action-btn copy-query-btn";
+    copyBtn.dataset.defaultLabel = "Copy";
+    copyBtn.textContent = "Copy";
+    copyBtn.addEventListener("click", () => {
+        copyPostToClipboard(finalOutput, copyBtn);
+        postBodyEl.style.opacity = "0.45";
+    });
 
     actionsEl.appendChild(copyBtn);
 
@@ -182,7 +185,7 @@ export async function sendChatMessage() {
     const replyDiv = document.createElement("div");
     replyDiv.className = "chat-msg chat-rob";
 
-    await executePublisherRun({
+    await executeSearcherRun({
         sourceQuery: trimmedQuery,
         targetReplyDiv: replyDiv
     });
@@ -197,7 +200,7 @@ export function downloadChatAsTxt() {
         return;
     }
 
-    let reportText = "--- ePublisher Session Report ---\nGenerated: " + new Date().toISOString() + "\n\n";
+    let reportText = "--- eSearcher Session Report ---\nGenerated: " + new Date().toISOString() + "\n\n";
     for (const msg of msgs) {
         reportText += msg.innerText + "\n\n";
     }
@@ -206,7 +209,7 @@ export function downloadChatAsTxt() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `epublisher_report_${Date.now()}.txt`;
+    a.download = `esearcher_report_${Date.now()}.txt`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);

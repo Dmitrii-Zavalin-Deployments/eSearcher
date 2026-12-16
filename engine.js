@@ -1,6 +1,6 @@
 import { logTerm } from "./logger.js";
 
-console.log("[Module Loaded] ePublisher engine.js | Functions: bootManagerEngine, getEngine, generate");
+console.log("[Module Loaded] eSearcher engine.js | Functions: bootManagerEngine, getEngine, generate");
 
 let engineReady = false;
 let isBooting = false;
@@ -19,10 +19,10 @@ export async function bootManagerEngine() {
         statusBadge.innerText = "⏳ Engine Booting...";
     }
 
-    logTerm("🚀 [engine.js -> bootManagerEngine] Deterministic composition engine boot sequence initiated...");
+    logTerm("🚀 [engine.js -> bootManagerEngine] Deterministic query engine boot sequence initiated...");
 
     if (history) {
-        history.innerHTML = `<div class="chat-msg chat-rob"><b>ePublisher:</b> Initializing deterministic plain-text composer... Please wait.</div>`;
+        history.innerHTML = `<div class="chat-msg chat-rob"><b>eSearcher:</b> Initializing deterministic query engine... Please wait.</div>`;
         history.scrollTop = history.scrollHeight;
     }
 
@@ -30,13 +30,13 @@ export async function bootManagerEngine() {
         engineReady = true;
 
         if (history) {
-            history.innerHTML = `<div class="chat-msg chat-rob"><b>ePublisher:</b> Deterministic plain-text composer is ready. Paste text or product details + link to compose a scannable post.</div>`;
+            history.innerHTML = `<div class="chat-msg chat-rob"><b>eSearcher:</b> Deterministic query engine is ready. Paste messy text or search results to generate queries.</div>`;
             history.scrollTop = history.scrollHeight;
         }
 
         if (inputField) {
             inputField.disabled = false;
-            inputField.placeholder = "Paste source text or product details + link for ePublisher...";
+            inputField.placeholder = "Paste messy text or search results for eSearcher...";
         }
         if (sendBtn) {
             sendBtn.disabled = false;
@@ -47,12 +47,12 @@ export async function bootManagerEngine() {
             statusBadge.innerText = "🟢 Engine Running";
         }
 
-        logTerm("🟢 ePublisher deterministic composition engine is online!");
+        logTerm("🟢 eSearcher deterministic query engine is online!");
     } catch (err) {
         engineReady = false;
         logTerm(`🔴 CRITICAL Engine Error: ${err.message}`);
         if (history) {
-            history.innerHTML += `<div class="chat-msg chat-rob" style="color: #a61c1c;"><b>ePublisher:</b> Engine Error: ${err.message}.</div>`;
+            history.innerHTML += `<div class="chat-msg chat-rob" style="color: #a61c1c;"><b>eSearcher:</b> Engine Error: ${err.message}.</div>`;
             history.scrollTop = history.scrollHeight;
         }
         if (statusBadge) {
@@ -69,5 +69,5 @@ export function getEngine() {
 }
 
 export async function generate() {
-    throw new Error("Neural model generation is disabled in ePublisher; use the deterministic cartridge pipeline.");
+    throw new Error("Neural model generation is disabled in eSearcher; use the deterministic query pipeline.");
 }

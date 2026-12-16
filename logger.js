@@ -1,4 +1,4 @@
-console.log("[Module Loaded] ePublisher logger.js | Functions: logTerm, getBasePath");
+console.log("[Module Loaded] eSearcher logger.js | Functions: logTerm, getBasePath");
 
 export function logTerm(message) {
     const term = document.getElementById('log-terminal');
@@ -7,7 +7,7 @@ export function logTerm(message) {
         term.innerText += `\n[${timestamp}] ${message}`;
         term.scrollTop = term.scrollHeight;
     }
-    console.log(`[ePublisher Terminal] ${message}`);
+    console.log(`[eSearcher Terminal] ${message}`);
 }
 
 export function getBasePath() {

@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="ePublisher — Autonomous AI Agent (Junior Copywriter) and deterministic plain-text post composition workflow powered by local compromise, stopword, and regex NLP pipelines for Dmitrii Zavalin’s Aerospace & IT Projects.">
-    <title>ePublisher — Agent Personnel Specification</title>
+    <meta name="description" content="eSearcher — Deterministic signal-based search query generator and human-in-the-loop research workbench powered by local compromise and stopword NLP modules for Dmitrii Zavalin’s Aerospace & IT Projects.">
+    <title>eSearcher — Agent Personnel Specification</title>
     <link rel="stylesheet" href="style.css">
     <!-- Optional Markdown renderer (falls back to safe text formatting in chat.js if offline/blocked) -->
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
@@ -17,7 +17,7 @@
                 <!-- Card Header -->
                 <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #e5e9f0; padding-bottom: 12px; margin-bottom: 12px;">
                     <div style="display: flex; align-items: baseline; gap: 10px;">
-                        <h1 style="margin: 0; font-size: 1.75em; line-height: 1;">ePublisher</h1>
+                        <h1 style="margin: 0; font-size: 1.75em; line-height: 1;">eSearcher</h1>
                         <span style="font-size: 0.85em; color: #64748b; font-weight: 500;">· Agent Personnel Specification</span>
                     </div>
                     <span class="status-badge" style="background: #eef4fb; color: #0b3d75; font-weight: 600; font-size: 0.78em;">
@@ -33,7 +33,7 @@
                                 Position Title
                             </td>
                             <td style="padding: 8px 0; color: #1e293b; font-weight: 500; text-align: left; background: transparent;">
-                                Junior Copywriter (Autonomous AI Agent)
+                                Research Query Analyst (Human-in-the-Loop Workbench)
                             </td>
                         </tr>
                         <tr style="border-bottom: 1px solid #f1f5f9;">
@@ -49,7 +49,7 @@
                                 Job Duties
                             </td>
                             <td style="padding: 8px 0; color: #1e293b; text-align: left; background: transparent;">
-                                Deterministic JavaScript post composer; extracts high-signal topic phrases locally via vendored <code>compromise</code> and <code>stopword</code> NLP modules, extracts URLs via regex, preserves input casing, and formats plain-text, scannable posts with trailing links
+                                Deterministic JavaScript search query generator; extracts signal keywords locally via vendored <code>compromise</code> and <code>stopword</code> NLP modules from messy inputs or pasted search results, producing pure and synonym-grouped query lines
                             </td>
                         </tr>
                         <tr>
@@ -66,26 +66,26 @@
         </div>
 
         <div class="dashboard-grid">
-            <!-- LEFT COLUMN: Composition Workspace -->
+            <!-- LEFT COLUMN: Search Query Workspace -->
             <div>
                 <div class="card left-column-card">
                     <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
-                        <h2 style="margin: 0;">✍️ Post Composition Workspace</h2>
+                        <h2 style="margin: 0;">🔎 Search Query Workspace</h2>
                         <div>
                             <span id="engine-status-badge" class="status-badge">⏳ Initializing...</span>
                         </div>
                     </div>
                     
                     <div id="chat-history">
-                        <div class="chat-msg chat-rob"><b>ePublisher:</b> Initializing deterministic plain-text composer... Please wait.</div>
+                        <div class="chat-msg chat-rob"><b>eSearcher:</b> Initializing deterministic query engine... Please wait.</div>
                     </div>
 
                     <!-- INPUT SECTION -->
                     <div style="margin-top: 16px; display: flex; gap: 10px; align-items: stretch;">
-                        <textarea id="chat-input" rows="3" placeholder="Initializing composer..." disabled onkeydown="handleChatKeydown(event)"></textarea>
+                        <textarea id="chat-input" rows="3" placeholder="Initializing query engine..." disabled onkeydown="handleChatKeydown(event)"></textarea>
                         
                         <div style="display: flex; flex-direction: column; gap: 8px; width: 180px;">
-                            <button id="send-btn" class="btn" style="flex: 1;" onclick="sendChatMessage()" disabled>Compose Post ▶️</button>
+                            <button id="send-btn" class="btn" style="flex: 1;" onclick="sendChatMessage()" disabled>Generate Queries ▶️</button>
                             <button class="btn btn-secondary" style="flex: 1; white-space: nowrap;" onclick="downloadChatAsTxt()">Export Report 📥</button>
                         </div>
                     </div>
@@ -101,14 +101,14 @@
                         <span id="module-status" class="status-badge">Loading Logic Module...</span>
                     </div>
                     <div style="margin-top: 14px;">
-                        <button class="btn btn-danger" style="width: 100%;" onclick="wipeWebGPUCache()">🧹 Clear Application Cache &amp; Restart ePublisher</button>
+                        <button class="btn btn-danger" style="width: 100%;" onclick="wipeWebGPUCache()">🧹 Clear Application Cache &amp; Restart eSearcher</button>
                     </div>
                 </div>
 
                 <!-- Terminal Output Monitor -->
                 <div class="card" id="terminal-card">
                     <h2>📡 System Terminal</h2>
-                    <div id="log-terminal">System Ready. Initializing ePublisher deterministic sequence...</div>
+                    <div id="log-terminal">System Ready. Initializing eSearcher deterministic sequence...</div>
                 </div>
             </div>
         </div>

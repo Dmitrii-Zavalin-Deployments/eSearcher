@@ -1,13 +1,13 @@
 // input_recorder.js
 // Captures, records, and returns the user's source text / query string from chat.js
-// for consumption by ePublisher's algorithms/cartridge_orchestrator.js.
+// for consumption by eSearcher's algorithms/query_orchestrator.js.
 
 const inputHistory = [];
 
 /**
- * Records an ePublisher user input string and returns the normalized string.
+ * Records an eSearcher user input string and returns the normalized string.
  * @param {string} rawQuery - Source text or query string coming from chat.js
- * @param {Object} [meta] - Optional metadata (e.g., { source: "chat", cartridge: "epublisher_social_cartridge" })
+ * @param {Object} [meta] - Optional metadata (e.g., { source: "chat", cartridge: "esearcher_query_cartridge" })
  * @returns {string} The recorded query string
  */
 export function recordInput(rawQuery, meta = {}) {
@@ -19,7 +19,7 @@ export function recordInput(rawQuery, meta = {}) {
     timestamp: new Date().toISOString(),
     raw: queryText,
     text: normalized,
-    app: "ePublisher",
+    app: "eSearcher",
     meta,
   };
 
