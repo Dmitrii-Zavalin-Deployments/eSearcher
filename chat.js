@@ -2,8 +2,9 @@ import { logTerm } from "./logger.js";
 import { getEngine, bootManagerEngine } from "./engine.js";
 import { recordInput } from "./input_recorder.js";
 import { runCartridge, cartridgeMeta } from "./algorithms/query_orchestrator.js";
+import { markLineCopied, buildKeywordsPrintDump } from "./workbench_state.js";
 
-console.log("[Module Loaded] eSearcher chat.js | Functions: sendChatMessage, handleChatKeydown, downloadChatAsTxt");
+console.log("[Module Loaded] eSearcher chat.js | Functions: sendChatMessage, handleChatKeydown, downloadChatAsTxt, printDistinctKeywords");
 
 let isExecuting = false;
 
@@ -14,9 +15,9 @@ export function handleChatKeydown(event) {
     }
 }
 
-async function copyPostToClipboard(text, buttonEl) {
+async function copyTextToClipboard(text, buttonEl) {
     const cleanText = String(text ?? "");
-    if (!cleanText) return;
+    if (!cleanText) return false;
 
     let copied = false;
     try {
@@ -51,7 +52,30 @@ async function copyPostToClipboard(text, buttonEl) {
             buttonEl.textContent = originalLabel;
         }, 1600);
     }
-    logTerm(copied ? "📋 Copied to clipboard." : "⚠️ Clipboard copy fallback failed.");
+    logTerm(copied ? "📋 Copied to clipboard." : "⚠ Clipboard copy fallback failed.");
+    return copied;
+}
+
+function syncDistinctKeywordsPanel() {
+    const bankBox = document.getElementById("distinct-keywords-list");
+    if (!bankBox) return;
+    bankBox.textContent = buildKeywordsPrintDump("line");
+}
+
+export async function printDistinctKeywords() {
+    const dumpText = buildKeywordsPrintDump("newline");
+    await copyTextToClipboard(dumpText, null);
+
+    const history = document.getElementById("chat-history");
+    if (history) {
+        const printDiv = document.createElement("div");
+        printDiv.className = "chat-msg chat-rob";
+        printDiv.innerHTML = `<b>eSearcher Distinct Keywords:</b><div class="esearcher-query-output">${escapeHtml(dumpText)}</div>`;
+        history.appendChild(printDiv);
+        history.scrollTop = history.scrollHeight;
+    }
+
+    logTerm("🖨️ Distinct keywords prepared and copied.");
 }
 
 async function executeSearcherRun({ sourceQuery, targetReplyDiv }) {
@@ -61,7 +85,7 @@ async function executeSearcherRun({ sourceQuery, targetReplyDiv }) {
 
     let engine = getEngine();
     if (!engine) {
-        logTerm("⚠️ Query engine not ready. Booting deterministic engine...");
+        logTerm("⚠ Query engine not ready. Booting deterministic engine...");
         await bootManagerEngine();
         engine = getEngine();
         if (!engine) {
@@ -79,7 +103,7 @@ async function executeSearcherRun({ sourceQuery, targetReplyDiv }) {
     const statusDiv = document.createElement("div");
     statusDiv.className = "chat-msg chat-system";
     statusDiv.style.cssText = "color: #64748b; font-style: italic; margin: 4px 0;";
-    statusDiv.innerHTML = `⚙️ Generating search queries via <code>algorithms/query_orchestrator.js</code>...`;
+    statusDiv.innerHTML = `⚙ Generating search queries via <code>algorithms/query_orchestrator.js</code>...`;
     if (history) {
         history.appendChild(statusDiv);
         history.scrollTop = history.scrollHeight;
@@ -91,7 +115,7 @@ async function executeSearcherRun({ sourceQuery, targetReplyDiv }) {
             cartridge: cartridgeMeta.id
         });
 
-        const resultText = await runCartridge(recordedQuery, {
+        const result = await runCartridge(recordedQuery, {
             log: logTerm
         });
 
@@ -99,8 +123,13 @@ async function executeSearcherRun({ sourceQuery, targetReplyDiv }) {
             statusDiv.parentNode.removeChild(statusDiv);
         }
 
-        const finalOutput = String(resultText ?? "").trim();
-        renderSearcherResponse(targetReplyDiv, finalOutput);
+        const payload = typeof result === "string"
+            ? { text: result, round: null }
+            : (result || { text: "", round: null });
+
+        const finalOutput = String(payload.text ?? "").trim();
+        renderSearcherResponse(targetReplyDiv, finalOutput, payload.round);
+        syncDistinctKeywordsPanel();
 
         if (history) {
             if (!targetReplyDiv.parentNode) {
@@ -133,37 +162,77 @@ async function executeSearcherRun({ sourceQuery, targetReplyDiv }) {
     }
 }
 
-function renderSearcherResponse(replyDiv, finalOutput) {
-    replyDiv.style.color = "";
-    replyDiv.innerHTML = "";
-
-    const headerEl = document.createElement("div");
-    headerEl.innerHTML = `<b>eSearcher:</b>`;
-
-    const postBodyEl = document.createElement("div");
-    postBodyEl.className = "esearcher-query-output";
-    postBodyEl.style.cssText = "white-space: pre-line; margin: 6px 0 10px 0;";
-    postBodyEl.textContent = finalOutput;
-
-    const actionsEl = document.createElement("div");
-    actionsEl.className = "esearcher-query-actions";
-    actionsEl.style.cssText = "display: flex; gap: 8px; margin-top: 6px;";
+function buildLineRow({ roundId, lineKey, labelText, queryText }) {
+    const rowEl = document.createElement("div");
+    rowEl.className = "esearcher-line-row";
 
     const copyBtn = document.createElement("button");
     copyBtn.type = "button";
     copyBtn.className = "esearcher-action-btn copy-query-btn";
     copyBtn.dataset.defaultLabel = "Copy";
     copyBtn.textContent = "Copy";
-    copyBtn.addEventListener("click", () => {
-        copyPostToClipboard(finalOutput, copyBtn);
-        postBodyEl.style.opacity = "0.45";
+
+    const textSpan = document.createElement("span");
+    textSpan.className = "esearcher-line-text";
+    textSpan.textContent = queryText;
+
+    copyBtn.addEventListener("click", async () => {
+        await copyTextToClipboard(queryText, copyBtn);
+        if (roundId) {
+            markLineCopied(roundId, lineKey);
+        }
+        textSpan.classList.add("esearcher-line-used");
+        syncDistinctKeywordsPanel();
     });
 
-    actionsEl.appendChild(copyBtn);
+    const tagEl = document.createElement("span");
+    tagEl.className = "esearcher-line-tag";
+    tagEl.textContent = labelText;
 
+    rowEl.appendChild(copyBtn);
+    rowEl.appendChild(tagEl);
+    rowEl.appendChild(textSpan);
+    return rowEl;
+}
+
+function renderSearcherResponse(replyDiv, finalOutput, round = null) {
+    replyDiv.style.color = "";
+    replyDiv.innerHTML = "";
+
+    const headerEl = document.createElement("div");
+    headerEl.innerHTML = `<b>eSearcher:</b>`;
     replyDiv.appendChild(headerEl);
-    replyDiv.appendChild(postBodyEl);
-    replyDiv.appendChild(actionsEl);
+
+    const linesContainer = document.createElement("div");
+    linesContainer.className = "esearcher-query-output";
+
+    const roundId = round?.roundId || null;
+    const line1Text = round?.lines?.line1?.text ?? (String(finalOutput).split("\n")[0] || "");
+    const line2Text = round?.lines?.line2?.text ?? (String(finalOutput).split("\n")[1] || "");
+
+    if (line1Text) {
+        linesContainer.appendChild(buildLineRow({
+            roundId,
+            lineKey: "line1",
+            labelText: "Pure",
+            queryText: line1Text
+        }));
+    }
+
+    if (line2Text) {
+        linesContainer.appendChild(buildLineRow({
+            roundId,
+            lineKey: "line2",
+            labelText: "Synonyms",
+            queryText: line2Text
+        }));
+    }
+
+    if (!line1Text && !line2Text) {
+        linesContainer.textContent = finalOutput;
+    }
+
+    replyDiv.appendChild(linesContainer);
 }
 
 export async function sendChatMessage() {
@@ -204,6 +273,7 @@ export function downloadChatAsTxt() {
     for (const msg of msgs) {
         reportText += msg.innerText + "\n\n";
     }
+    reportText += buildKeywordsPrintDump("newline") + "\n";
 
     const blob = new Blob([reportText], { type: "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
