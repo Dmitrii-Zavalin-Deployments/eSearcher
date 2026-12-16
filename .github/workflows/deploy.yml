@@ -1,0 +1,82 @@
+name: Deploy eSearcher to GitHub Pages
+
+on:
+  # Automatically run on every push to the main branch
+  push:
+    branches: [ development_2 ]
+  # Allow manual execution directly from the GitHub Actions UI tab
+  workflow_dispatch:
+
+# Set minimal permissions required to read content and publish to GitHub Pages
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Ensure only one concurrent deployment is running at a time
+concurrency:
+  group: "pages"
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      # =========================================================================
+      # 1. CHECKOUT REPOSITORY
+      # -------------------------------------------------------------------------
+      # Checks out repository files (including algorithms/, runtime modules,
+      # and vendored offline libraries in vendor/) into the build workspace.
+      # =========================================================================
+      - name: 🗂 Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # =========================================================================
+      # 2. VERIFY VENDORED OFFLINE ASSETS
+      # -------------------------------------------------------------------------
+      # Confirms required offline NLP packages exist locally inside vendor/
+      # before packaging (zero external npm installs).
+      # =========================================================================
+      - name: 📦 Verify Vendored Offline Assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -d vendor
+          test -f vendor/stopword/dist/stopword.esm.mjs
+          test -f vendor/compromise/builds/three/compromise-three.mjs
+          echo "Verified vendored offline dependencies in vendor/."
+
+      # =========================================================================
+      # 3. CONFIGURE GITHUB PAGES ENVIRONMENT
+      # -------------------------------------------------------------------------
+      # Automatically initializes base paths, metadata, and deployment configurations
+      # required for static hosting on GitHub Pages.
+      # =========================================================================
+      - name: 🌐 Configure GitHub Pages Infrastructure
+        uses: actions/configure-pages@v5
+
+      # =========================================================================
+      # 4. UPLOAD STATIC WEBSITE ARTIFACT
+      # -------------------------------------------------------------------------
+      # Bundles the repository files—including `algorithms/` and all vendored
+      # modules inside `vendor/`—into a deployment package.
+      # =========================================================================
+      - name: 📦 Bundle & Upload Web Assets
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: '.'  # Uploads the entire root directory including algorithms/ and vendor/
+
+      # =========================================================================
+      # 5. PUBLISH TO GITHUB PAGES CDN
+      # -------------------------------------------------------------------------
+      # Pushes the generated artifact directly to the live GitHub Pages host.
+      # Your browser will receive the files over standard HTTPS.
+      # =========================================================================
+      - name: 🚀 Deploy Live to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

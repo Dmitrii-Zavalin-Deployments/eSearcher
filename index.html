@@ -3,131 +3,127 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="eSearcher — Autonomous AI Agent and automated web discovery, grant/loan search, and reporting pipeline for Dmitrii Zavalin’s Aerospace & IT Projects.">
+    <meta name="description" content="eSearcher — Deterministic signal-based search query generator and human-in-the-loop research workbench powered by local compromise and stopword NLP modules for Dmitrii Zavalin’s Aerospace & IT Projects.">
     <title>eSearcher — Agent Personnel Specification</title>
-    <style>
-        * {
-            box-sizing: border-box;
-        }
-        body {
-            margin: 0;
-            padding: 32px 16px;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            background-color: #f4f6f9;
-            color: #1e293b;
-            line-height: 1.5;
-        }
-        .card {
-            max-width: 820px;
-            margin: 0 auto;
-            background: #ffffff;
-            border: 1px solid #e2e8f0;
-            border-radius: 12px;
-            padding: 22px 28px;
-            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
-        }
-        .card-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            flex-wrap: wrap;
-            border-bottom: 1px solid #e5e9f0;
-            padding-bottom: 12px;
-            margin-bottom: 12px;
-        }
-        .title-group {
-            display: flex;
-            align-items: baseline;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
-        h1 {
-            margin: 0;
-            font-size: 1.75em;
-            line-height: 1.1;
-            color: #0b3d75;
-        }
-        .role-tag {
-            font-size: 0.85em;
-            color: #64748b;
-            font-weight: 500;
-        }
-        .clearance-badge {
-            background: #eef4fb;
-            color: #0b3d75;
-            font-weight: 600;
-            font-size: 0.78em;
-            padding: 5px 10px;
-            border-radius: 999px;
-            white-space: nowrap;
-        }
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 0.88em;
-            background: transparent;
-        }
-        tr {
-            border-bottom: 1px solid #f1f5f9;
-        }
-        tr:last-child {
-            border-bottom: none;
-        }
-        td {
-            padding: 8px 0;
-            vertical-align: top;
-            text-align: left;
-            background: transparent;
-        }
-        td.label {
-            padding-right: 16px;
-            font-weight: 600;
-            color: #475569;
-            white-space: nowrap;
-            width: 155px;
-        }
-        .muted {
-            color: #64748b;
-        }
-        code {
-            background: #f1f5f9;
-            padding: 2px 5px;
-            border-radius: 4px;
-            font-size: 0.9em;
-        }
-    </style>
+    <link rel="stylesheet" href="style.css">
+    <!-- Optional Markdown renderer (falls back to safe text formatting in chat.js if offline/blocked) -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 </head>
 <body>
-    <main class="card">
-        <div class="card-header">
-            <div class="title-group">
-                <h1>eSearcher</h1>
-                <span class="role-tag">· Agent Personnel Specification</span>
+    <div class="wrapper">
+        <!-- Agent Personnel Specification Card -->
+        <div class="header-block" style="margin-bottom: 24px;">
+            <div class="card" style="max-width: 820px; margin: 0 auto; padding: 20px 26px; text-align: left;">
+                <!-- Card Header -->
+                <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #e5e9f0; padding-bottom: 12px; margin-bottom: 12px;">
+                    <div style="display: flex; align-items: baseline; gap: 10px;">
+                        <h1 style="margin: 0; font-size: 1.75em; line-height: 1;">eSearcher</h1>
+                        <span style="font-size: 0.85em; color: #64748b; font-weight: 500;">· Agent Personnel Specification</span>
+                    </div>
+                    <span class="status-badge" style="background: #eef4fb; color: #0b3d75; font-weight: 600; font-size: 0.78em;">
+                        🛡️ Local Air-Gapped Clearance
+                    </span>
+                </div>
+
+                <!-- Specification Table -->
+                <table style="width: 100%; border-collapse: collapse; font-size: 0.88em; line-height: 1.5; background: transparent;">
+                    <tbody>
+                        <tr style="border-bottom: 1px solid #f1f5f9;">
+                            <td style="padding: 8px 16px 8px 0; font-weight: 600; color: #475569; white-space: nowrap; width: 155px; vertical-align: top; text-align: left; background: transparent;">
+                                Position Title
+                            </td>
+                            <td style="padding: 8px 0; color: #1e293b; font-weight: 500; text-align: left; background: transparent;">
+                                Research Query Analyst (Human-in-the-Loop Workbench)
+                            </td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid #f1f5f9;">
+                            <td style="padding: 8px 16px 8px 0; font-weight: 600; color: #475569; white-space: nowrap; vertical-align: top; text-align: left; background: transparent;">
+                                Deployment Unit
+                            </td>
+                            <td style="padding: 8px 0; color: #1e293b; text-align: left; background: transparent;">
+                                Dmitrii Zavalin’s Aerospace &amp; IT Projects <span style="color: #64748b;">(reports to Human &amp; Senior AI Architects)</span>
+                            </td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid #f1f5f9;">
+                            <td style="padding: 8px 16px 8px 0; font-weight: 600; color: #475569; white-space: nowrap; vertical-align: top; text-align: left; background: transparent;">
+                                Job Duties
+                            </td>
+                            <td style="padding: 8px 0; color: #1e293b; text-align: left; background: transparent;">
+                                Deterministic JavaScript search query generator; extracts signal keywords locally via vendored <code>compromise</code> and <code>stopword</code> NLP modules from messy inputs or pasted search results, producing pure and synonym-grouped query lines
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 8px 16px 4px 0; font-weight: 600; color: #475569; white-space: nowrap; vertical-align: top; text-align: left; background: transparent;">
+                                Security Level
+                            </td>
+                            <td style="padding: 8px 0 4px 0; color: #1e293b; text-align: left; background: transparent;">
+                                <strong style="color: #0b3d75;">High</strong>: Operates 100% locally in browser on desktop and mobile devices; zero external API calls, no data sharing
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
             </div>
-            <span class="clearance-badge">🔎 Web Discovery · HTML Reporting</span>
         </div>
 
-        <table>
-            <tbody>
-                <tr>
-                    <td class="label">Position Title</td>
-                    <td><strong>Junior Research &amp; Discovery Assistant (Autonomous AI Agent)</strong></td>
-                </tr>
-                <tr>
-                    <td class="label">Deployment Unit</td>
-                    <td>Dmitrii Zavalin’s Aerospace &amp; IT Projects <span class="muted">(reports to Human &amp; Senior AI Architects)</span></td>
-                </tr>
-                <tr>
-                    <td class="label">Job Duties</td>
-                    <td>Automated web discovery and grant/loan search pipeline; builds search queries, executes discovery runs, generates structured HTML reports, and assists with local text/model evaluation</td>
-                </tr>
-                <tr>
-                    <td class="label">Security Level</td>
-                    <td><strong style="color: #0b3d75;">Controlled</strong> — Outbound web search and local pipeline execution; operates within configured query and reporting boundaries</td>
-                </tr>
-            </tbody>
-        </table>
-    </main>
+        <div class="dashboard-grid">
+            <!-- LEFT COLUMN: Search Query Workspace -->
+            <div>
+                <div class="card left-column-card">
+                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
+                        <h2 style="margin: 0;">🔎 Search Query Workspace</h2>
+                        <div>
+                            <span id="engine-status-badge" class="status-badge">⏳ Initializing...</span>
+                        </div>
+                    </div>
+                    
+                    <div id="chat-history">
+                        <div class="chat-msg chat-rob"><b>eSearcher:</b> Initializing deterministic query engine... Please wait.</div>
+                    </div>
+
+                    <!-- INPUT SECTION -->
+                    <div style="margin-top: 16px; display: flex; gap: 10px; align-items: stretch;">
+                        <textarea id="chat-input" rows="3" placeholder="Initializing query engine..." disabled onkeydown="handleChatKeydown(event)"></textarea>
+                        
+                        <div style="display: flex; flex-direction: column; gap: 8px; width: 180px;">
+                            <button id="send-btn" class="btn" style="flex: 1;" onclick="sendChatMessage()" disabled>Generate Queries ▶</button>
+                            <button class="btn btn-secondary" style="flex: 1; white-space: nowrap;" onclick="downloadChatAsTxt()">Export Report 📥</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT COLUMN: Distinct Keyword Bank, Algorithm Module & Terminal Monitor -->
+            <div class="right-column">
+                <!-- Distinct Keyword Bank Panel -->
+                <div class="card">
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px;">
+                        <h2 style="margin: 0;">🏦 Distinct Keywords (Line 1)</h2>
+                        <button type="button" class="btn btn-secondary" style="padding: 6px 12px; font-size: 12px;" onclick="printDistinctKeywords()">Print Keywords 🖨️</button>
+                    </div>
+                    <div id="distinct-keywords-list" class="distinct-keywords-box">(none)</div>
+                </div>
+
+                <!-- Algorithm Cartridge Panel -->
+                <div class="card">
+                    <h2 style="margin-bottom: 12px;">🧩 Active Logic Module: algorithms/</h2>
+                    <div style="margin-bottom: 4px;">
+                        <span id="module-status" class="status-badge">Loading Logic Module...</span>
+                    </div>
+                    <div style="margin-top: 14px;">
+                        <button class="btn btn-danger" style="width: 100%;" onclick="wipeWebGPUCache()">🧹 Clear Application Cache &amp; Restart eSearcher</button>
+                    </div>
+                </div>
+
+                <!-- Terminal Output Monitor -->
+                <div class="card" id="terminal-card">
+                    <h2>📡 System Terminal</h2>
+                    <div id="log-terminal">System Ready. Initializing eSearcher deterministic sequence...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Load main JavaScript module -->
+    <script type="module" src="app.js"></script>
 </body>
 </html>
