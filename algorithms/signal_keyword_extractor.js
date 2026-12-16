@@ -7,6 +7,30 @@ const URL_REGEX = /https?:\/\/[^\s<>"')\]]+/gi;
 const MARKDOWN_LINK_REGEX = /\[[^\]]*\]\([^)]*\)/g;
 const HASHTAG_REGEX = /#[A-Za-z0-9_]+/g;
 const EMOJI_AND_SYMBOL_REGEX = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE00}-\u{FE0F}]/gu;
+const SINGLE_TOKEN_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+// Deterministic local synonym map for common research, technical, and search terms.
+// Keys and values are strictly single tokens to avoid run-on phrases.
+const DETERMINISTIC_SYNONYMS = {
+    search: ["query", "lookup", "find", "scan"],
+    searches: ["queries", "lookups", "findings", "scans"],
+    query: ["search", "lookup", "term", "filter"],
+    queries: ["searches", "lookups", "terms", "filters"],
+    result: ["output", "match", "finding", "record"],
+    results: ["outputs", "matches", "findings", "records"],
+    text: ["content", "passage", "copy", "document"],
+    engine: ["system", "tool", "solver", "processor"],
+    engines: ["systems", "tools", "solvers", "processors"],
+    keyword: ["term", "token", "signal", "tag"],
+    keywords: ["terms", "tokens", "signals", "tags"],
+    messy: ["raw", "unstructured", "noisy"],
+    deterministic: ["exact", "reproducible", "rule-based"],
+    signal: ["keyword", "term", "indicator", "feature"],
+    signals: ["keywords", "terms", "indicators", "features"],
+    generate: ["build", "create", "produce", "derive"],
+    generated: ["built", "created", "produced", "derived"],
+    ready: ["prepared", "available", "active"]
+};
 
 function getStopwordDensityWeight(rawItem) {
     const str = typeof rawItem === "string" ? rawItem : String(rawItem ?? "");
@@ -222,35 +246,61 @@ export function extractTopPhrases(rawText, options = {}) {
         .filter(Boolean);
 }
 
+function isValidSingleVariant(candidate, baseLower) {
+    if (!candidate || typeof candidate !== "string") return false;
+    // Reject any string containing whitespace (prevents multi-word spans from becoming glued tokens)
+    if (/\s/.test(candidate.trim())) return false;
+
+    const normalized = candidate.trim().toLowerCase().replace(/[^a-z0-9-]/g, "");
+    if (!normalized || normalized.length < 2) return false;
+    if (!SINGLE_TOKEN_REGEX.test(normalized)) return false;
+
+    // Guard against runaway/glued words
+    if (normalized.length > Math.max(16, baseLower.length + 7)) return false;
+
+    return normalized;
+}
+
 function collectMorphologicalVariants(word, doc) {
+    const baseLower = String(word ?? "").trim().toLowerCase();
+    if (!baseLower) return [];
+
     const variants = [];
-    const seen = new Set([word.toLowerCase()]);
+    const seen = new Set([baseLower]);
+    const maxVariants = 5;
 
     const addVariant = (candidate) => {
-        const cleaned = String(candidate ?? "")
-            .trim()
-            .toLowerCase()
-            .replace(/[^\w-]/g, "");
-        if (!cleaned || cleaned.length < 2 || seen.has(cleaned)) return;
-        const filtered = removeStopwords([cleaned], eng);
+        if (variants.length >= maxVariants) return;
+        const normalized = isValidSingleVariant(candidate, baseLower);
+        if (!normalized || seen.has(normalized)) return;
+
+        const filtered = removeStopwords([normalized], eng);
         if (filtered.length === 0) return;
-        seen.add(cleaned);
-        variants.push(cleaned);
+
+        seen.add(normalized);
+        variants.push(normalized);
     };
 
-    try {
-        const nounMatch = doc.match(word).nouns();
-        for (const p of nounMatch.toPlural().out("array")) addVariant(p);
-        for (const s of nounMatch.toSingular().out("array")) addVariant(s);
-    } catch (_e) {
-        // ignore
+    // 1. Deterministic local synonyms first
+    const mappedSynonyms = DETERMINISTIC_SYNONYMS[baseLower] || [];
+    for (const syn of mappedSynonyms) {
+        addVariant(syn);
     }
 
+    // 2. Clean single-word inflectional forms from compromise
     try {
-        const verbMatch = doc.match(word).verbs();
-        for (const inf of verbMatch.toInfinitive().out("array")) addVariant(inf);
-        for (const ger of verbMatch.toGerund().out("array")) addVariant(ger);
-        for (const past of verbMatch.toPastTense().out("array")) addVariant(past);
+        const terms = doc.terms().filter((t) => t.text("normal").toLowerCase() === baseLower);
+        if (terms.length > 0) {
+            if (terms.nouns().length > 0) {
+                for (const p of terms.nouns().toPlural().out("array")) addVariant(p);
+                for (const s of terms.nouns().toSingular().out("array")) addVariant(s);
+            }
+            if (terms.verbs().length > 0) {
+                for (const inf of terms.verbs().toInfinitive().out("array")) addVariant(inf);
+                for (const ger of terms.verbs().toGerund().out("array")) addVariant(ger);
+                for (const past of terms.verbs().toPastTense().out("array")) addVariant(past);
+            }
+        }
     } catch (_e) {
         // ignore
     }
@@ -259,7 +309,7 @@ function collectMorphologicalVariants(word, doc) {
 }
 
 /**
- * Extracts signal keywords and morphological variants from raw input or pasted search results.
+ * Extracts signal keywords and morphological/synonym variants from raw input or pasted search results.
  *
  * @param {string} rawText
  * @param {Object} [options]
