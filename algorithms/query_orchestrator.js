@@ -1,18 +1,19 @@
-import { extractLinks, buildPlainTextDraft, sanitizePlainTextPost } from "./post_composer.js";
+import { extractSignalKeywords, buildTwoLineQueries } from "./signal_keyword_extractor.js";
 
-console.log("[Module Loaded] ePublisher algorithms/cartridge_orchestrator.js | Deterministic Plain-Text & Link Pipeline Ready");
+console.log("[Module Loaded] eSearcher algorithms/query_orchestrator.js | Deterministic 2-Line Query Pipeline Ready");
 
 export const cartridgeMeta = {
-    id: "epublisher_deterministic_plain_text_cartridge",
-    name: "ePublisher Deterministic Plain-Text & Link Cartridge",
+    id: "esearcher_deterministic_query_cartridge",
+    name: "eSearcher Deterministic 2-Line Query Cartridge",
     version: "1.0.0"
 };
 
 /**
- * Deterministic plain-text post composition pipeline:
- * 1. Extract unique HTTP/HTTPS links via regex ([] if none) and strip links/noise from text.
- * 2. Use compromise + stopword to rank key topics/words, preserve input casing, and assemble scannable plain-text phrases.
- * 3. Append extracted links cleanly below a blank line if any exist.
+ * Deterministic search query generation pipeline:
+ * 1. Extract signal keywords and lexical/morphological variants via compromise + stopword.
+ * 2. Build 2-line output:
+ *    - Line 1: pure query (keyword1 keyword2 keyword3 ...)
+ *    - Line 2: synonym/variant-grouped query ([kw1 syn1 syn2 ...] [kw2 syn3 syn4 ...] ...)
  *
  * @param {string} rawInput
  * @param {Object} [context]
@@ -26,18 +27,12 @@ export async function runCartridge(rawInput, context = {}) {
         return "";
     }
 
-    const links = extractLinks(sourceText);
-    log?.(`🔗 [Regex] Extracted ${links.length} link(s).`);
+    const extracted = extractSignalKeywords(sourceText);
+    log?.(`🧩 [NLP] Signal keywords (${extracted.keywords.length}): ${extracted.keywords.join(" ") || "none"}`);
 
-    const built = buildPlainTextDraft(sourceText, { links });
-    log?.(`🧩 [NLP] Top phrases: ${built.topPhrases.join(" | ") || "none"}`);
-    log?.(`📊 [NLP] Top words: ${built.topWords.map((w) => `${w.word}(${w.count})`).join(", ") || "none"}`);
+    const { pureLine, groupedLine } = buildTwoLineQueries(extracted);
+    const output = [pureLine, groupedLine].filter(Boolean).join("\n");
 
-    const output = sanitizePlainTextPost(built.draft, {
-        links,
-        fallbackText: built.draft
-    });
-
-    log?.(`✅ Deterministic plain-text output ready (${output.length} chars).`);
+    log?.(`✅ Deterministic 2-line query output ready (${output.length} chars).`);
     return output;
 }

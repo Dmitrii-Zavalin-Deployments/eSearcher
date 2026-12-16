@@ -1,13 +1,26 @@
 import nlp from "../vendor/compromise/builds/three/compromise-three.mjs";
 import { removeStopwords, eng } from "../vendor/stopword/dist/stopword.esm.mjs";
-import { getStopwordDensityWeight } from "../vendor/publisher_lexicon/topic_keywords.js";
 
-console.log("[Module Loaded] ePublisher algorithms/keyword_ranker.js | Functions: computeTermFrequencies, rankKeywords, extractTopPhrases");
+console.log("[Module Loaded] eSearcher algorithms/signal_keyword_extractor.js | Functions: computeTermFrequencies, rankKeywords, extractTopPhrases, extractSignalKeywords, buildTwoLineQueries");
 
 const URL_REGEX = /https?:\/\/[^\s<>"')\]]+/gi;
 const MARKDOWN_LINK_REGEX = /\[[^\]]*\]\([^)]*\)/g;
 const HASHTAG_REGEX = /#[A-Za-z0-9_]+/g;
 const EMOJI_AND_SYMBOL_REGEX = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE00}-\u{FE0F}]/gu;
+
+function getStopwordDensityWeight(rawItem) {
+    const str = typeof rawItem === "string" ? rawItem : String(rawItem ?? "");
+    const tokens = str
+        .toLowerCase()
+        .replace(/[^\w\s-]/g, " ")
+        .split(/\s+/)
+        .map((t) => t.replace(/^-+|-+$/g, ""))
+        .filter((t) => t.length > 1 || /^\d+$/.test(t));
+
+    if (tokens.length === 0) return 0.5;
+    const kept = removeStopwords(tokens, eng);
+    return Number((kept.length / tokens.length).toFixed(3));
+}
 
 function buildCaseMap(rawText) {
     const caseMap = new Map();
@@ -207,4 +220,134 @@ export function extractTopPhrases(rawText, options = {}) {
     return rankKeywords(rawText, options)
         .map((entry) => entry.phrase)
         .filter(Boolean);
+}
+
+function collectMorphologicalVariants(word, doc) {
+    const variants = [];
+    const seen = new Set([word.toLowerCase()]);
+
+    const addVariant = (candidate) => {
+        const cleaned = String(candidate ?? "")
+            .trim()
+            .toLowerCase()
+            .replace(/[^\w-]/g, "");
+        if (!cleaned || cleaned.length < 2 || seen.has(cleaned)) return;
+        const filtered = removeStopwords([cleaned], eng);
+        if (filtered.length === 0) return;
+        seen.add(cleaned);
+        variants.push(cleaned);
+    };
+
+    try {
+        const nounMatch = doc.match(word).nouns();
+        for (const p of nounMatch.toPlural().out("array")) addVariant(p);
+        for (const s of nounMatch.toSingular().out("array")) addVariant(s);
+    } catch (_e) {
+        // ignore
+    }
+
+    try {
+        const verbMatch = doc.match(word).verbs();
+        for (const inf of verbMatch.toInfinitive().out("array")) addVariant(inf);
+        for (const ger of verbMatch.toGerund().out("array")) addVariant(ger);
+        for (const past of verbMatch.toPastTense().out("array")) addVariant(past);
+    } catch (_e) {
+        // ignore
+    }
+
+    return variants;
+}
+
+/**
+ * Extracts signal keywords and morphological variants from raw input or pasted search results.
+ *
+ * @param {string} rawText
+ * @param {Object} [options]
+ * @param {number} [options.limit=8]
+ * @returns {{ keywords: string[], variantsByKeyword: Object<string, string[]> }}
+ */
+export function extractSignalKeywords(rawText, options = {}) {
+    const text = typeof rawText === "string" ? rawText.trim() : String(rawText ?? "").trim();
+    const limit = Number.isInteger(options.limit) && options.limit > 0 ? options.limit : 8;
+
+    if (!text) {
+        return { keywords: [], variantsByKeyword: {} };
+    }
+
+    const cleanInput = text
+        .replace(MARKDOWN_LINK_REGEX, " ")
+        .replace(URL_REGEX, " ")
+        .replace(HASHTAG_REGEX, " ")
+        .replace(EMOJI_AND_SYMBOL_REGEX, " ")
+        .trim();
+
+    const doc = nlp(cleanInput);
+    const ranked = rankKeywords(cleanInput, { limit, preserveCase: true });
+
+    const keywords = [];
+    const seenKw = new Set();
+
+    for (const item of ranked) {
+        const parts = String(item.phrase || "")
+            .split(/\s+/)
+            .map((p) => p.trim())
+            .filter(Boolean);
+        for (const part of parts) {
+            const key = part.toLowerCase();
+            if (seenKw.has(key)) continue;
+            const nonStop = removeStopwords([key], eng);
+            if (nonStop.length === 0) continue;
+            seenKw.add(key);
+            keywords.push(part);
+            if (keywords.length >= limit) break;
+        }
+        if (keywords.length >= limit) break;
+    }
+
+    if (keywords.length === 0) {
+        const freqMap = computeTermFrequencies(cleanInput);
+        for (const [term] of freqMap.entries()) {
+            const key = term.toLowerCase();
+            if (!seenKw.has(key)) {
+                seenKw.add(key);
+                keywords.push(term);
+                if (keywords.length >= limit) break;
+            }
+        }
+    }
+
+    const variantsByKeyword = {};
+    for (const kw of keywords) {
+        variantsByKeyword[kw] = collectMorphologicalVariants(kw, doc);
+    }
+
+    return { keywords, variantsByKeyword };
+}
+
+/**
+ * Formats extracted signal keywords into the 2-line search query structure:
+ * - Line 1: keyword1 keyword2 keyword3 ...
+ * - Line 2: [keyword1 var1 var2] [keyword2 var3 var4] ...
+ *
+ * @param {{ keywords?: string[], variantsByKeyword?: Object<string, string[]> }} extracted
+ * @returns {{ pureLine: string, groupedLine: string }}
+ */
+export function buildTwoLineQueries(extracted = {}) {
+    const keywords = Array.isArray(extracted.keywords) ? extracted.keywords.filter(Boolean) : [];
+    const variantsByKeyword = extracted.variantsByKeyword || {};
+
+    if (keywords.length === 0) {
+        return { pureLine: "", groupedLine: "" };
+    }
+
+    const pureLine = keywords.join(" ");
+    const groupedLine = keywords
+        .map((kw) => {
+            const variants = Array.isArray(variantsByKeyword[kw]) ? variantsByKeyword[kw] : [];
+            const groupTerms = [kw, ...variants];
+            return `[${groupTerms.join(" ")}]`;
+        })
+        .join(" ");
+
+    return { pureLine, groupedLine };
 }

@@ -342,18 +342,18 @@ textarea#chat-input:disabled {
     width: 100%;
 }
 
-.epublisher-post-output {
+.esearcher-query-output {
     white-space: pre-line;
     margin: 6px 0 10px 0;
 }
 
-.epublisher-post-actions {
+.esearcher-query-actions {
     display: flex;
     gap: 8px;
     margin-top: 6px;
 }
 
-.epublisher-action-btn {
+.esearcher-action-btn {
     padding: 6px 12px;
     border-radius: 6px;
     font-size: 12px;
@@ -365,17 +365,17 @@ textarea#chat-input:disabled {
     color: #1f2937;
 }
 
-.epublisher-action-btn:hover {
+.esearcher-action-btn:hover {
     background: #e5e7eb;
 }
 
-.epublisher-action-btn.copy-post-btn {
+.esearcher-action-btn.copy-query-btn {
     background: var(--primary-blue);
     border-color: var(--primary-blue);
     color: #ffffff;
 }
 
-.epublisher-action-btn.copy-post-btn:hover {
+.esearcher-action-btn.copy-query-btn:hover {
     background: var(--primary-hover);
 }
 

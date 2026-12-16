@@ -1,7 +1,7 @@
 // subroutine_runner.js
-// Lightweight deterministic step runner utility for ePublisher.
+// Lightweight deterministic step runner utility for eSearcher.
 
-console.log("[Module Loaded] ePublisher subroutine_runner.js | Deterministic Step Runner Ready");
+console.log("[Module Loaded] eSearcher subroutine_runner.js | Deterministic Step Runner Ready");
 
 /**
  * Creates a deterministic step runner with optional logging.
@@ -25,17 +25,17 @@ export function createSubroutineRunner({ log } = {}) {
    */
   async function runStep(stepName, stepFn) {
     if (typeof stepFn !== "function") {
-      throw new Error("ePublisher subroutine_runner.js requires a valid step function.");
+      throw new Error("eSearcher subroutine_runner.js requires a valid step function.");
     }
 
     const label = stepName ? ` [${stepName}]` : "";
-    emitLog(`⚙️ ePublisher deterministic step${label} started.`);
+    emitLog(`⚙️ eSearcher deterministic step${label} started.`);
 
     const startMs = performance.now();
     const result = await stepFn();
     const elapsedMs = Math.round(performance.now() - startMs);
 
-    emitLog(`✅ ePublisher deterministic step${label} completed in ${elapsedMs} ms.`);
+    emitLog(`✅ eSearcher deterministic step${label} completed in ${elapsedMs} ms.`);
     return result;
   }
 
