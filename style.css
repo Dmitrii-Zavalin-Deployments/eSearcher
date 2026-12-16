@@ -1,0 +1,409 @@
+:root {
+    --primary-blue: #003366;
+    --primary-hover: #002244;
+    --bg-light: #f4f6f8;
+    --card-bg: #ffffff;
+    --border-color: #e1e4e8;
+    --text-main: #1c2128;
+    --text-muted: #57606a;
+    --danger-red: #a61c1c;
+    --danger-hover: #881414;
+}
+
+body { 
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif; 
+    background: var(--bg-light); 
+    color: var(--text-main); 
+    padding: 40px 20px; 
+    margin: 0; 
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+}
+
+.wrapper { 
+    max-width: 1200px; 
+    margin: 0 auto; 
+    display: flex; 
+    flex-direction: column; 
+    gap: 25px; 
+}
+
+/* Header */
+.header-block { 
+    text-align: center; 
+    margin-bottom: 5px; 
+}
+
+h1 { 
+    margin: 0; 
+    font-size: 34px; 
+    font-weight: 700; 
+    color: var(--primary-blue); 
+    letter-spacing: -0.5px;
+}
+
+.subtitle {
+    font-size: 15px;
+    color: var(--text-muted);
+    margin: 4px 0 0 0;
+    font-weight: 500;
+    letter-spacing: 0.2px;
+}
+
+/* Dashboard Grid */
+.dashboard-grid { 
+    display: grid; 
+    grid-template-columns: 1.25fr 0.75fr; 
+    gap: 24px; 
+    align-items: stretch;
+}
+
+@media (max-width: 950px) { 
+    .dashboard-grid { grid-template-columns: 1fr; } 
+}
+
+/* Card Styling */
+.card { 
+    background: var(--card-bg); 
+    border: 1px solid var(--border-color); 
+    padding: 24px; 
+    border-radius: 12px; 
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04); 
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+}
+
+.left-column-card {
+    height: 100%;
+}
+
+.right-column {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    height: 100%;
+}
+
+h2 { 
+    font-size: 17px; 
+    font-weight: 600; 
+    color: var(--primary-blue); 
+    margin-top: 0; 
+    margin-bottom: 12px; 
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* Engine Tuners Control Panel Styles */
+.tuner-group {
+    margin-bottom: 12px;
+}
+
+.tuner-label-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.85em;
+    margin-bottom: 4px;
+    color: var(--text-main);
+}
+
+.tuner-slider {
+    width: 100%;
+    cursor: pointer;
+    accent-color: var(--primary-blue);
+    height: 6px;
+}
+
+.tuner-desc {
+    font-size: 0.75em;
+    color: var(--text-muted);
+    margin-top: 2px;
+    line-height: 1.35;
+}
+
+/* Strict Verbatim Bypass States */
+.tuner-disabled {
+    opacity: 0.35;
+    pointer-events: none;
+    filter: grayscale(100%);
+    transition: all 0.3s ease;
+}
+
+.bypass-mode-card {
+    border: 2px dashed #a61c1c !important;
+    background: rgba(166, 28, 28, 0.02);
+    transition: all 0.3s ease;
+}
+
+/* Badges Base */
+.status-badge { 
+    display: inline-flex; 
+    align-items: center;
+    justify-content: center;
+    padding: 6px 14px; 
+    font-size: 12px; 
+    border-radius: 20px; 
+    font-weight: 600; 
+    background: #e6edf5; 
+    color: var(--primary-blue); 
+    letter-spacing: 0.2px;
+    transition: all 0.3s ease;
+    white-space: nowrap;
+}
+
+/* Dynamic Badge States */
+.status-badge.loading {
+    background: #e6edf5 !important;
+    color: #003366 !important;
+    border: 1px solid #cce0f5;
+}
+
+.status-badge.running, .status-badge.active {
+    background: #e6f4ea !important;
+    color: #137333 !important;
+    border: 1px solid #ceebd6;
+}
+
+.status-badge.error {
+    background: #fce8e6 !important;
+    color: #c5221f !important;
+    border: 1px solid #fad2cf;
+}
+
+/* Chat Input Textarea */
+textarea#chat-input {
+    flex: 1;
+    padding: 12px 14px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 14px;
+    background: #ffffff;
+    color: var(--text-main);
+    resize: vertical;
+    min-height: 52px;
+    max-height: 200px;
+    box-sizing: border-box;
+    line-height: 1.45;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+textarea#chat-input:focus {
+    border-color: var(--primary-blue);
+    box-shadow: 0 0 0 3px rgba(0, 51, 102, 0.12);
+    outline: none;
+}
+
+textarea#chat-input:disabled {
+    background: #f6f8fa;
+    color: #8c959f;
+    cursor: not-allowed;
+}
+
+/* Buttons */
+.btn { 
+    background: var(--primary-blue); 
+    color: #ffffff; 
+    padding: 10px 16px; 
+    border: none; 
+    border-radius: 8px; 
+    cursor: pointer; 
+    font-weight: 600; 
+    font-size: 13px; 
+    transition: all 0.2s ease; 
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+.btn:hover:not(:disabled) { 
+    background: var(--primary-hover); 
+    transform: translateY(-1px);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+}
+
+.btn:disabled { 
+    background: #e1e4e8; 
+    color: #8c959f; 
+    cursor: not-allowed; 
+    transform: none;
+    box-shadow: none;
+}
+
+.btn-secondary {
+    background: #f3f4f6;
+    color: #1f2937;
+    border: 1px solid var(--border-color);
+}
+
+.btn-secondary:hover:not(:disabled) {
+    background: #e5e7eb;
+}
+
+.btn-danger {
+    background: var(--danger-red);
+    color: #ffffff;
+}
+
+.btn-danger:hover:not(:disabled) {
+    background: var(--danger-hover);
+}
+
+/* Terminal Card */
+#terminal-card {
+    flex: 1;
+}
+
+#log-terminal { 
+    background: #0d1117; 
+    color: #3fb950; 
+    padding: 16px; 
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace; 
+    flex: 1;
+    height: 375px;
+    min-height: 375px;
+    max-height: 375px;
+    overflow-y: auto; 
+    border-radius: 8px; 
+    font-size: 12.5px; 
+    border: 1px solid #30363d; 
+    line-height: 1.5; 
+    white-space: pre-wrap;
+    word-break: break-all;
+    box-sizing: border-box;
+}
+
+/* Custom terminal scrollbar */
+#log-terminal::-webkit-scrollbar {
+    width: 6px;
+}
+#log-terminal::-webkit-scrollbar-thumb {
+    background: #30363d;
+    border-radius: 4px;
+}
+
+/* Chat History Window */
+#chat-history { 
+    background: #fafbfc; 
+    color: var(--text-main); 
+    height: 460px;
+    min-height: 460px; 
+    max-height: 460px; 
+    overflow-y: auto; 
+    overflow-x: hidden;
+    padding: 16px;
+    display: flex; 
+    flex-direction: column; 
+    gap: 12px; 
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+    box-sizing: border-box;
+}
+
+/* Chat History scrollbar */
+#chat-history::-webkit-scrollbar {
+    width: 6px;
+}
+#chat-history::-webkit-scrollbar-thumb {
+    background: #d0d7de;
+    border-radius: 4px;
+}
+
+/* Chat Bubbles */
+.chat-msg { 
+    padding: 10px 14px; 
+    border-radius: 8px; 
+    max-width: 100%; 
+    box-sizing: border-box;
+    font-size: 14px; 
+    line-height: 1.5;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+}
+
+.chat-user { 
+    background: var(--primary-blue); 
+    color: #ffffff; 
+    align-self: flex-end; 
+    max-width: 85%;
+    border-bottom-right-radius: 2px;
+}
+
+.chat-rob { 
+    background: #ffffff; 
+    border: 1px solid var(--border-color); 
+    align-self: flex-start; 
+    color: var(--text-main); 
+    border-bottom-left-radius: 2px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+    width: 100%;
+}
+
+.epublisher-post-output {
+    white-space: pre-line;
+    margin: 6px 0 10px 0;
+}
+
+.epublisher-post-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 6px;
+}
+
+.epublisher-action-btn {
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    border: 1px solid var(--border-color);
+    background: #f3f4f6;
+    color: #1f2937;
+}
+
+.epublisher-action-btn:hover {
+    background: #e5e7eb;
+}
+
+.epublisher-action-btn.copy-post-btn {
+    background: var(--primary-blue);
+    border-color: var(--primary-blue);
+    color: #ffffff;
+}
+
+.epublisher-action-btn.copy-post-btn:hover {
+    background: var(--primary-hover);
+}
+
+/* Code Blocks & Formatting inside Rob's replies */
+.chat-msg pre {
+    background: #0d1117;
+    color: #e6edf3;
+    padding: 12px;
+    border-radius: 6px;
+    overflow-x: auto;
+    max-width: 100%;
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    font-size: 13px;
+    margin: 8px 0;
+    border: 1px solid #30363d;
+}
+
+.chat-msg pre code {
+    background: transparent;
+    padding: 0;
+    border: none;
+    white-space: pre;
+}
+
+.chat-msg code {
+    background: rgba(175, 184, 193, 0.2);
+    padding: 2px 5px;
+    border-radius: 4px;
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    font-size: 85%;
+}
