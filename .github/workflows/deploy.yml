@@ -67,7 +67,7 @@ jobs:
       # modules inside `vendor/`—into a deployment package.
       # =========================================================================
       - name: 📦 Bundle & Upload Web Assets
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v4
         with:
           path: '.'  # Uploads the entire root directory including algorithms/ and vendor/
 
