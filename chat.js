@@ -7,9 +7,12 @@ import { markLineCopied, buildKeywordsPrintDump } from "./workbench_state.js";
 console.log("[Module Loaded] eSearcher chat.js | Functions: sendChatMessage, handleChatKeydown, downloadChatAsTxt, printDistinctKeywords");
 
 let isExecuting = false;
+let previousDistinctSet = null;
 
 const WORKFLOW_NOTE_TEXT =
     'Workflow: Manually open a search engine in a separate tab, copy a query line above, paste it into the search engine in a separate tab, search, copy all the output from the search engine, paste it into the next query for eSearcher and click "Generate Queries".';
+
+const SATURATION_THRESHOLD = 0.05;
 
 export function handleChatKeydown(event) {
     if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
@@ -57,6 +60,40 @@ async function copyTextToClipboard(text, buttonEl) {
     }
     logTerm(copied ? "📋 Copied to clipboard." : "⚠ Clipboard copy fallback failed.");
     return copied;
+}
+
+function getDistinctKeywordTokens() {
+    const rawDump = String(buildKeywordsPrintDump("line") ?? "");
+    const normalizedBody = rawDump.replace(/^eSearcher Distinct Keywords\s*\(\d+\)\s*/i, "").trim();
+    if (!normalizedBody) return [];
+    return normalizedBody
+        .split(/\s+/)
+        .map((t) => t.trim())
+        .filter(Boolean);
+}
+
+function evaluateSaturationDelta() {
+    const currentTokens = getDistinctKeywordTokens();
+    const currentSet = new Set(currentTokens.map((t) => t.toLowerCase()));
+
+    if (previousDistinctSet === null) {
+        previousDistinctSet = currentSet;
+        return { isSaturated: false, newCount: currentSet.size, prevCount: 0, ratio: 1 };
+    }
+
+    const prevCount = previousDistinctSet.size;
+    let newCount = 0;
+    for (const tok of currentSet) {
+        if (!previousDistinctSet.has(tok)) {
+            newCount += 1;
+        }
+    }
+
+    const ratio = prevCount > 0 ? newCount / prevCount : 0;
+    const isSaturated = prevCount > 0 && ratio < SATURATION_THRESHOLD;
+
+    previousDistinctSet = currentSet;
+    return { isSaturated, newCount, prevCount, ratio };
 }
 
 function syncDistinctKeywordsPanel() {
@@ -131,8 +168,9 @@ async function executeSearcherRun({ sourceQuery, targetReplyDiv }) {
             : (result || { text: "", round: null });
 
         const finalOutput = String(payload.text ?? "").trim();
-        renderSearcherResponse(targetReplyDiv, finalOutput, payload.round);
         syncDistinctKeywordsPanel();
+        const saturation = evaluateSaturationDelta();
+        renderSearcherResponse(targetReplyDiv, finalOutput, payload.round, saturation);
 
         if (history) {
             if (!targetReplyDiv.parentNode) {
@@ -141,6 +179,9 @@ async function executeSearcherRun({ sourceQuery, targetReplyDiv }) {
             history.scrollTop = history.scrollHeight;
         }
 
+        if (saturation.isSaturated) {
+            logTerm(`ℹ Saturation notice: ${saturation.newCount}/${saturation.prevCount} new distinct keywords (<5%).`);
+        }
         logTerm(`✅ eSearcher output ready (${finalOutput.length} chars).`);
     } catch (err) {
         if (statusDiv.parentNode) {
@@ -198,7 +239,36 @@ function buildLineRow({ roundId, lineKey, labelText, queryText }) {
     return rowEl;
 }
 
-function renderSearcherResponse(replyDiv, finalOutput, round = null) {
+function buildSaturationNotice(queryText, saturation) {
+    const noticeEl = document.createElement("div");
+    noticeEl.className = "esearcher-saturation-notice";
+
+    const pctLabel = `${(saturation.ratio * 100).toFixed(1)}%`;
+    const titleEl = document.createElement("div");
+    titleEl.className = "esearcher-saturation-title";
+    titleEl.textContent = `Distinct keyword bank saturation notice (${pctLabel} new keywords added; <5% threshold).`;
+
+    const descEl = document.createElement("div");
+    descEl.className = "esearcher-saturation-desc";
+    descEl.textContent =
+        "Test this query directly in your search engine to inspect result links, or append focus terms (e.g., grants, funding, program) to steer into a specific angle:";
+
+    noticeEl.appendChild(titleEl);
+    noticeEl.appendChild(descEl);
+
+    if (queryText) {
+        noticeEl.appendChild(buildLineRow({
+            roundId: null,
+            lineKey: null,
+            labelText: "Saturated",
+            queryText
+        }));
+    }
+
+    return noticeEl;
+}
+
+function renderSearcherResponse(replyDiv, finalOutput, round = null, saturation = null) {
     replyDiv.style.color = "";
     replyDiv.innerHTML = "";
 
@@ -235,11 +305,17 @@ function renderSearcherResponse(replyDiv, finalOutput, round = null) {
         linesContainer.textContent = finalOutput;
     }
 
+    replyDiv.appendChild(linesContainer);
+
+    if (saturation && saturation.isSaturated) {
+        const candidateQuery = line1Text || getDistinctKeywordTokens().join(" ");
+        replyDiv.appendChild(buildSaturationNotice(candidateQuery, saturation));
+    }
+
     const noteEl = document.createElement("div");
     noteEl.className = "esearcher-workflow-note";
     noteEl.textContent = WORKFLOW_NOTE_TEXT;
 
-    replyDiv.appendChild(linesContainer);
     replyDiv.appendChild(noteEl);
 }
 
