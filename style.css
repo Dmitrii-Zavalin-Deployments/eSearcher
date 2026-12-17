@@ -289,9 +289,9 @@ textarea#chat-input:disabled {
 #chat-history { 
     background: #fafbfc; 
     color: var(--text-main); 
-    height: 750px;
-    min-height: 750px; 
-    max-height: 750px; 
+    height: 640px;
+    min-height: 640px; 
+    max-height: 640px; 
     overflow-y: auto; 
     overflow-x: hidden;
     padding: 16px;
