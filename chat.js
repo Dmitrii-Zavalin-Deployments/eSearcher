@@ -64,7 +64,9 @@ async function copyTextToClipboard(text, buttonEl) {
 
 function getDistinctKeywordTokens() {
     const rawDump = String(buildKeywordsPrintDump("line") ?? "");
-    const normalizedBody = rawDump.replace(/^eSearcher Distinct Keywords\s*\(\d+\)\s*/i, "").trim();
+    const normalizedBody = rawDump
+        .replace(/^eSearcher Distinct Keywords(?:\s*\(\d+\))?\s*/i, "")
+        .trim();
     if (!normalizedBody) return [];
     return normalizedBody
         .split(/\s+/)
@@ -308,8 +310,8 @@ function renderSearcherResponse(replyDiv, finalOutput, round = null, saturation 
     replyDiv.appendChild(linesContainer);
 
     if (saturation && saturation.isSaturated) {
-        const candidateQuery = line1Text || getDistinctKeywordTokens().join(" ");
-        replyDiv.appendChild(buildSaturationNotice(candidateQuery, saturation));
+        const distinctBankQuery = getDistinctKeywordTokens().join(" ") || line1Text;
+        replyDiv.appendChild(buildSaturationNotice(distinctBankQuery, saturation));
     }
 
     const noteEl = document.createElement("div");
