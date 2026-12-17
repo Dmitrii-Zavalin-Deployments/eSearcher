@@ -238,7 +238,7 @@ function isValidSingleVariant(candidate, baseLower) {
     return normalized;
 }
 
-function collectMorphologicalVariants(word, doc) {
+function collectMorphologicalVariants(word) {
     const baseLower = String(word ?? "").trim().toLowerCase();
     if (!baseLower) return [];
 
@@ -258,19 +258,19 @@ function collectMorphologicalVariants(word, doc) {
         variants.push(normalized);
     };
 
-    // Domain-agnostic single-word inflectional forms from compromise
+    // Run compromise strictly on the isolated single word to prevent cross-word bleed
     try {
-        const terms = doc.terms().filter((t) => t.text("normal").toLowerCase() === baseLower);
-        if (terms.length > 0) {
-            if (terms.nouns().length > 0) {
-                for (const p of terms.nouns().toPlural().out("array")) addVariant(p);
-                for (const s of terms.nouns().toSingular().out("array")) addVariant(s);
-            }
-            if (terms.verbs().length > 0) {
-                for (const inf of terms.verbs().toInfinitive().out("array")) addVariant(inf);
-                for (const ger of terms.verbs().toGerund().out("array")) addVariant(ger);
-                for (const past of terms.verbs().toPastTense().out("array")) addVariant(past);
-            }
+        const wordDoc = nlp(baseLower);
+
+        if (wordDoc.nouns().length > 0) {
+            for (const p of wordDoc.nouns().toPlural().out("array")) addVariant(p);
+            for (const s of wordDoc.nouns().toSingular().out("array")) addVariant(s);
+        }
+
+        if (wordDoc.verbs().length > 0) {
+            for (const inf of wordDoc.verbs().toInfinitive().out("array")) addVariant(inf);
+            for (const ger of wordDoc.verbs().toGerund().out("array")) addVariant(ger);
+            for (const past of wordDoc.verbs().toPastTense().out("array")) addVariant(past);
         }
     } catch (_e) {
         // ignore
@@ -302,7 +302,6 @@ export function extractSignalKeywords(rawText, options = {}) {
         .replace(EMOJI_AND_SYMBOL_REGEX, " ")
         .trim();
 
-    const doc = nlp(cleanInput);
     const ranked = rankKeywords(cleanInput, { limit, preserveCase: true });
 
     const keywords = [];
@@ -339,7 +338,7 @@ export function extractSignalKeywords(rawText, options = {}) {
 
     const variantsByKeyword = {};
     for (const kw of keywords) {
-        variantsByKeyword[kw] = collectMorphologicalVariants(kw, doc);
+        variantsByKeyword[kw] = collectMorphologicalVariants(kw);
     }
 
     return { keywords, variantsByKeyword };
