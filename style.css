@@ -385,6 +385,17 @@ textarea#chat-input:disabled {
     color: var(--text-muted);
 }
 
+.esearcher-workflow-note {
+    margin-top: 8px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    background: #f1f5f9;
+    border-left: 3px solid var(--primary-blue);
+    color: var(--text-muted);
+    font-size: 12px;
+    line-height: 1.45;
+}
+
 .esearcher-query-actions {
     display: flex;
     gap: 8px;

@@ -9,29 +9,6 @@ const HASHTAG_REGEX = /#[A-Za-z0-9_]+/g;
 const EMOJI_AND_SYMBOL_REGEX = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE00}-\u{FE0F}]/gu;
 const SINGLE_TOKEN_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-// Deterministic local synonym map for common research, technical, and search terms.
-// Keys and values are strictly single tokens to avoid run-on phrases.
-const DETERMINISTIC_SYNONYMS = {
-    search: ["query", "lookup", "find", "scan"],
-    searches: ["queries", "lookups", "findings", "scans"],
-    query: ["search", "lookup", "term", "filter"],
-    queries: ["searches", "lookups", "terms", "filters"],
-    result: ["output", "match", "finding", "record"],
-    results: ["outputs", "matches", "findings", "records"],
-    text: ["content", "passage", "copy", "document"],
-    engine: ["system", "tool", "solver", "processor"],
-    engines: ["systems", "tools", "solvers", "processors"],
-    keyword: ["term", "token", "signal", "tag"],
-    keywords: ["terms", "tokens", "signals", "tags"],
-    messy: ["raw", "unstructured", "noisy"],
-    deterministic: ["exact", "reproducible", "rule-based"],
-    signal: ["keyword", "term", "indicator", "feature"],
-    signals: ["keywords", "terms", "indicators", "features"],
-    generate: ["build", "create", "produce", "derive"],
-    generated: ["built", "created", "produced", "derived"],
-    ready: ["prepared", "available", "active"]
-};
-
 function getStopwordDensityWeight(rawItem) {
     const str = typeof rawItem === "string" ? rawItem : String(rawItem ?? "");
     const tokens = str
@@ -281,13 +258,7 @@ function collectMorphologicalVariants(word, doc) {
         variants.push(normalized);
     };
 
-    // 1. Deterministic local synonyms first
-    const mappedSynonyms = DETERMINISTIC_SYNONYMS[baseLower] || [];
-    for (const syn of mappedSynonyms) {
-        addVariant(syn);
-    }
-
-    // 2. Clean single-word inflectional forms from compromise
+    // Domain-agnostic single-word inflectional forms from compromise
     try {
         const terms = doc.terms().filter((t) => t.text("normal").toLowerCase() === baseLower);
         if (terms.length > 0) {
@@ -309,7 +280,7 @@ function collectMorphologicalVariants(word, doc) {
 }
 
 /**
- * Extracts signal keywords and morphological/synonym variants from raw input or pasted search results.
+ * Extracts signal keywords and single-word morphological variants from raw input or pasted search results.
  *
  * @param {string} rawText
  * @param {Object} [options]

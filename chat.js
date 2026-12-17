@@ -8,6 +8,9 @@ console.log("[Module Loaded] eSearcher chat.js | Functions: sendChatMessage, han
 
 let isExecuting = false;
 
+const WORKFLOW_NOTE_TEXT =
+    'Workflow: Manually open a search engine in a separate tab, copy a query line above, paste it into the search engine in a separate tab, search, copy all the output from the search engine, paste it into the next query for eSearcher and click "Generate Queries".';
+
 export function handleChatKeydown(event) {
     if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
         event.preventDefault();
@@ -75,7 +78,7 @@ export async function printDistinctKeywords() {
         history.scrollTop = history.scrollHeight;
     }
 
-    logTerm("🖨️ Distinct keywords prepared and copied.");
+    logTerm("🖨 Distinct keywords prepared and copied.");
 }
 
 async function executeSearcherRun({ sourceQuery, targetReplyDiv }) {
@@ -232,7 +235,12 @@ function renderSearcherResponse(replyDiv, finalOutput, round = null) {
         linesContainer.textContent = finalOutput;
     }
 
+    const noteEl = document.createElement("div");
+    noteEl.className = "esearcher-workflow-note";
+    noteEl.textContent = WORKFLOW_NOTE_TEXT;
+
     replyDiv.appendChild(linesContainer);
+    replyDiv.appendChild(noteEl);
 }
 
 export async function sendChatMessage() {
