@@ -22,7 +22,7 @@ export async function bootManagerEngine() {
     logTerm("🚀 [engine.js -> bootManagerEngine] Deterministic query engine boot sequence initiated...");
 
     if (history) {
-        history.innerHTML = `<div class="chat-msg chat-rob"><b>eSearcher:</b> Initializing deterministic query engine... Please wait.</div>`;
+        history.innerHTML = `<div class="chat-msg chat-esearcher"><b>eSearcher:</b> Initializing deterministic query engine... Please wait.</div>`;
         history.scrollTop = history.scrollHeight;
     }
 
@@ -30,7 +30,7 @@ export async function bootManagerEngine() {
         engineReady = true;
 
         if (history) {
-            history.innerHTML = `<div class="chat-msg chat-rob"><b>eSearcher:</b> Deterministic query engine is ready. Paste messy text or search results to generate queries.</div>`;
+            history.innerHTML = `<div class="chat-msg chat-esearcher"><b>eSearcher:</b> Deterministic query engine is ready. Paste messy text or search results to generate queries.</div>`;
             history.scrollTop = history.scrollHeight;
         }
 
@@ -52,7 +52,7 @@ export async function bootManagerEngine() {
         engineReady = false;
         logTerm(`🔴 CRITICAL Engine Error: ${err.message}`);
         if (history) {
-            history.innerHTML += `<div class="chat-msg chat-rob" style="color: #a61c1c;"><b>eSearcher:</b> Engine Error: ${err.message}.</div>`;
+            history.innerHTML += `<div class="chat-msg chat-esearcher" style="color: #a61c1c;"><b>eSearcher:</b> Engine Error: ${err.message}.</div>`;
             history.scrollTop = history.scrollHeight;
         }
         if (statusBadge) {

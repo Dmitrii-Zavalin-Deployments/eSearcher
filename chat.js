@@ -111,7 +111,7 @@ export async function printDistinctKeywords() {
     const history = document.getElementById("chat-history");
     if (history) {
         const printDiv = document.createElement("div");
-        printDiv.className = "chat-msg chat-rob";
+        printDiv.className = "chat-msg chat-esearcher";
         printDiv.innerHTML = `<b>eSearcher Distinct Keywords:</b><div class="esearcher-query-output">${escapeHtml(dumpText)}</div>`;
         history.appendChild(printDiv);
         history.scrollTop = history.scrollHeight;
@@ -338,7 +338,7 @@ export async function sendChatMessage() {
     history.scrollTop = history.scrollHeight;
 
     const replyDiv = document.createElement("div");
-    replyDiv.className = "chat-msg chat-rob";
+    replyDiv.className = "chat-msg chat-esearcher";
 
     await executeSearcherRun({
         sourceQuery: trimmedQuery,
