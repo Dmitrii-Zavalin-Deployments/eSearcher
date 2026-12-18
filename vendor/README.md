@@ -1,6 +1,6 @@
 # Vendor Dependencies & Third-Party Assets
 
-This directory contains third-party software modules, compiled WebAssembly binaries, pre-quantized machine learning model weights, local NLP libraries, and static publishing lexicons/templates integrated into the **ePublisher** client-side AI system.
+This directory contains third-party software modules, compiled WebAssembly binaries, pre-quantized machine learning model weights, local NLP libraries, and static publishing lexicons/templates integrated into the **eSearcher** client-side AI system.
 
 These assets have been vendored directly into this repository to ensure high system stability, eliminate runtime external network or API dependency risks, and avoid high volume/overhead request traffic to upstream original repositories during client-side WebGPU engine initialization and text processing.
 
@@ -34,16 +34,10 @@ These assets have been vendored directly into this repository to ensure high sys
 - **License:** [MIT License](https://opensource.org/licenses/MIT) (see `vendor/compromise/LICENSE` or `vendor/compromise/package.json`)
 - **Description:** Provides local client-side part-of-speech, noun, and phrase inspection inside the browser with zero external API or network dependencies.
 
-### 5. Local Publisher Lexicon & Templates (`vendor/publisher_lexicon/`)
-- **Component:** Static local topic/keyword dictionary (`vendor/publisher_lexicon/topic_keywords.js`) and scannable post hook/CTA templates (`vendor/publisher_lexicon/post_templates.js`)
-- **Source:** Authored locally for **ePublisher**
-- **License:** Distributed with the **ePublisher** repository ([GNU AGPL-3.0](https://www.gnu.org/licenses/agpl-3.0.html))
-- **Description:** Provides constant local topic triggers, audience search keywords, hashtags, and post framing templates designed for rapid visual scanning and end-of-post product links without live web searches or external APIs.
-
 ---
 
 ## Legal & Distribution Summary
 
-Third-party WebLLM runtime and `Qwen2-0.5B-Instruct` MLC weight components are distributed under the **Apache License 2.0** (`http://www.apache.org/licenses/LICENSE-2.0`), `stopword` (`3.1.5`) and `compromise` (`14.21.0`) are distributed under the **MIT License**, and local **ePublisher** lexicon/template modules are distributed under the repository's **GNU AGPL-3.0** terms (unless otherwise noted in individual component license files).
+Third-party WebLLM runtime and `Qwen2-0.5B-Instruct` MLC weight components are distributed under the **Apache License 2.0** (`http://www.apache.org/licenses/LICENSE-2.0`), `stopword` (`3.1.5`) and `compromise` (`14.21.0`) are distributed under the **MIT License**, and local **eSearcher** lexicon/template modules are distributed under the repository's **GNU AGPL-3.0** terms (unless otherwise noted in individual component license files).
 
 Unless required by applicable law or agreed to in writing, software distributed under these licenses is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
