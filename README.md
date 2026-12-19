@@ -2,7 +2,7 @@
 
 **eSearcher** is a lightweight, client-side deterministic search query generator and iterative keyword-convergence workbench built with JavaScript, `compromise`, and `stopword`. Instead of relying on cloud APIs, external inference servers, or local LLM/WebGPU models, it strips search-engine noise, extracts high-signal distinct keywords, generates `PURE` and `SYNONYMS` queries, tracks iterative keyword saturation, and runs reliably across both desktop and mobile devices.
 
-🚀 **Repository:** [https://github.com/Dmitrii-Zavalin-Deployments/eSearcher](https://github.com/Dmitrii-Zavalin-Deployments/eSearcher)
+🚀 **Live Deployment:** [https://dmitrii-zavalin-deployments.github.io/eSearcher](https://dmitrii-zavalin-deployments.github.io/eSearcher/)
 
 ---
 
